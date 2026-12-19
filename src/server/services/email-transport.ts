@@ -54,7 +54,7 @@ export interface SendDirectEmailResult {
   success: boolean;
   messageId: string;
   dispatchedAt: string;
-  provider: "DIRECT_SMTP" | "MOCK";
+  provider: "DIRECT_SMTP";
   fromEmail: string;
 }
 
@@ -150,7 +150,7 @@ export async function isDirectEmailConfigured(
 
 /**
  * Dispatches an email directly via the user's personal SMTP credentials.
- * If credentials are not configured, falls back deterministically to MOCK mode.
+ * Requires a connected sender and SMTP acceptance of the intended recipient.
  */
 export async function sendDirectEmail(
   payload: SendDirectEmailPayload
@@ -284,6 +284,9 @@ export async function sendDirectEmail(
       }
 
       const info = await transporter.sendMail(mailOptions);
+      if (!info.accepted.some(address => String(address).toLowerCase() === payload.to.toLowerCase())) {
+        throw new Error("Recipient was not accepted by SMTP");
+      }
       const messageId = info.messageId || `smtp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       console.log(
@@ -297,22 +300,9 @@ export async function sendDirectEmail(
         provider: "DIRECT_SMTP",
         fromEmail: integration.externalUsername,
       };
-    } catch (err) {
-      console.warn("[Direct SMTP] Dispatch failed; falling back to mock logger", err);
+    } catch {
+      throw new ApiError(502, "SMTP_FAILED", "SMTP did not confirm acceptance for the recruiter address. Check your Sent folder before retrying.");
     }
   }
-
-  // Deterministic MOCK fallback when Direct Email is not configured
-  const mockMessageId = `mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}@routine.local`;
-  console.log(
-    `[Mock Email Dispatcher] Sent simulated email to ${payload.to} | Subject: "${sanitized.subject}" | MessageId: ${mockMessageId}`
-  );
-
-  return {
-    success: true,
-    messageId: mockMessageId,
-    dispatchedAt,
-    provider: "MOCK",
-    fromEmail: integration?.externalUsername || "candidate@routine.local",
-  };
+  throw new ApiError(400, "EMAIL_REQUIRED", "Connect a sender mailbox before sending applications.");
 }

@@ -65,7 +65,7 @@ The app is not a public self-registration service. It uses username/password cre
 - Vercel hosts the Next.js app and Vercel Analytics is mounted in the root layout.
 - Sentry (`@sentry/nextjs`) captures React Suspense crashes, 500 API errors, and failed background retries.
 - Google Generative AI (`@ai-sdk/google`) powers AI study tutoring, blog series curriculum, smart push reminders, and candidate job application email drafting via `gemini-3.5-flash-lite`. Stderr deprecation warnings are silenced with `process.env.AI_SDK_LOG_WARNINGS = "false"` to keep Vercel runtime logs clean.
-- Direct SMTP + IMAP integration (`nodemailer`, `imapflow`) delivers candidate job application emails directly from the user's personal mailbox (Gmail, Outlook, Zoho, or custom SMTP/IMAP) and automatically scans incoming IMAP messages to detect recruiter responses and short-circuit follow-ups. Credentials are encrypted at rest with AES-256-GCM (`EMAIL_ENCRYPTION_KEY`). Falls back gracefully to deterministic MOCK mode when credentials are unconfigured.
+- Direct SMTP + IMAP integration (`nodemailer`, `imapflow`) delivers candidate job application emails directly from the user's personal mailbox (Gmail, Outlook, Zoho, or custom SMTP/IMAP) and automatically scans incoming IMAP messages to detect recruiter responses and short-circuit follow-ups. Credentials are encrypted at rest with AES-256-GCM (`EMAIL_ENCRYPTION_KEY`). A connected sender mailbox is required for dispatch.
 - Web Push (`web-push`) and a service worker (`public/sw.js`, `routine-static-v3`) deliver optional reminders and enforce a **Network-First** strategy for Next.js static assets (`/_next/static/`), preventing stale client-side chunk caching on redeployment.
 - Hardened Content Security Policy (`next.config.ts`) explicitly whitelists Vercel manifests (`manifest-src 'self' https://vercel.com https://*.vercel.com`), live connections (`connect-src ... https://vercel.live https://*.vercel.app https://vercel.com`), and verified novel cover domains (`img-src ... https://covers.openlibrary.org https://upload.wikimedia.org`).
 - Vitest tests pure domain rules in `tests/domain.test.ts` (75 unit tests covering scheduling, streaks, analytics, ranking, achievements, novels, learning memory, skipped day penalties, finance, direct email AES-256-GCM encryption, IMAP recruiter reply matching, and the 4-stage job pipeline).
@@ -224,7 +224,7 @@ Main implementation: `src/app/(dashboard)/tasks/page.tsx`, `src/features/tasks/T
   5. *Mid-Market MNCs* (`MID_MNC`)
   6. *Small-Scale & Consulting Agencies* (`SMALL_SCALE`)
   7. *Foreign & Remote International Companies* (`FOREIGN`)
-- **⚡ 2-Day Batch Refresh for ALL Channels:** Every 2 days, fresh active hiring openings across ALL 7 categories rotate into the Apply stage (`TO_APPLY`), listing at least 30-35+ curated opportunities tailored to the candidate's experience tier.
+- Manual refresh queues up to 30 matching openings. The queue can be empty.
 - **4-Stage Follow-Up State Machine with Time Locks:**
   - *Stage 1 (`TO_APPLY`):* Initial application. On dispatch, transitions to `WAITING_FU1` with `nextActionAt = appliedAt + 4 days`.
   - *Stage 2 (`FOLLOW_UP_1`):* Surfaces after 4 days. **4-Day Time Lock:** While waiting, the application shows a `Locked (4d)` countdown badge with disabled action buttons. Unlocks only after 4 days. On dispatch, transitions to `WAITING_FU2` with `nextActionAt = appliedAt + 10 days`.
@@ -234,7 +234,7 @@ Main implementation: `src/app/(dashboard)/tasks/page.tsx`, `src/features/tasks/T
 - **AI Email Drafter & Dispatch Drawer:**
   - Drafts distinct, non-repetitive email copy customized to candidate experience level and stage.
   - Interactive drawer allows live review and editing of subject and pitch.
-  - **Live Resend Dispatch vs. Mock Mode:** When `RESEND_API_KEY` is configured, dispatches real emails via Resend HTTP API and automatically sends a candidate BCC copy for personal record-keeping; falls back gracefully to deterministic MOCK simulation when unconfigured.
+  - SMTP acceptance for the intended recipient is required before advancing the application.
 
 ### `/challenges` — workspace team challenges
 
@@ -393,7 +393,7 @@ Routes using the shared app `route()` wrapper set private/no-store response head
 | `POST /api/finance/import` | Signed-in user | Import CSV bank/credit statements with automatic keyword-based category inference. |
 | `GET /api/jobs/email-config` | Signed-in user | Retrieve safe Direct Email connection status (preset, email, host/port, verification and sync timestamps, lastStatus). Never exposes credentials. |
 | `PUT /api/jobs/email-config` | Signed-in user | Connect or update Direct Email credentials (Gmail, Outlook, Zoho, or Custom). Verifies SMTP transport and IMAP login with 10s timeout, then stores AES-256-GCM encrypted credentials in `UserIntegration` (`DIRECT_EMAIL`). |
-| `DELETE /api/jobs/email-config` | Signed-in user | Disconnect Direct Email integration, reverting application dispatch to deterministic MOCK mode. |
+| `DELETE /api/jobs/email-config` | Signed-in user | Disconnect Direct Email integration and disable email dispatch. |
 | `POST /api/jobs/email-sync` | Signed-in user | Trigger immediate IMAP inbox scan to detect recruiter replies and auto-update applications to `REPLIED`. |
 | `GET /api/jobs/profile` | Signed-in user | Retrieve candidate job outreach profile (sender email, experience level, experience years). |
 | `PUT /api/jobs/profile` | Signed-in user | Update candidate job outreach profile (sender email, experience tier). |
@@ -471,8 +471,7 @@ Configure actual values in a local ignored `.env` or the hosting provider's secr
 - **Required for cross-device Realtime task updates:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_JWT_SECRET` (server-only).
 - RLS-scoped app queries require the Supabase PostgreSQL connection role to be allowed to `SET LOCAL ROLE authenticated`; the runtime helper handles this inside each transaction.
 - **AI-guided study, coaching & blogs:** `GOOGLE_GENERATIVE_AI_API_KEY` (server-only Gemini API key). AI SDK deprecation notices are silenced globally with `AI_SDK_LOG_WARNINGS=false` to prevent cluttering server logs.
-- **Job outreach email dispatch & IMAP inbox sync:** `EMAIL_ENCRYPTION_KEY` (server-only secret key, e.g. 32-byte hex or any strong passkey used to derive a 32-byte key via SHA-256 for AES-256-GCM encryption of user SMTP/IMAP App Passwords at rest in `UserIntegration`). Users connect their real Gmail, Outlook, Zoho, or Custom SMTP/IMAP inbox directly from `/jobs`. When unconfigured, the job application engine falls back gracefully to deterministic MOCK simulation (no external API keys required).
-- **Legacy Resend fallback (optional):** `RESEND_API_KEY` (optional Resend key) and `JOB_DISPATCH_FROM_EMAIL`. Not required when users use Direct Email integration.
+- **Job outreach email dispatch & IMAP inbox sync:** `EMAIL_ENCRYPTION_KEY` (server-only secret key, e.g. 32-byte hex or any strong passkey used to derive a 32-byte key via SHA-256 for AES-256-GCM encryption of user SMTP/IMAP App Passwords at rest in `UserIntegration`). Users connect their real Gmail, Outlook, Zoho, or Custom SMTP/IMAP inbox directly from `/jobs`. A disconnected sender cannot dispatch applications.
 - **Web Push reminders:** `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`. Generate VAPID keys with `npx web-push generate-vapid-keys`. Inngest keys are needed only when registering/running scheduled reminders.
 - Vercel supplies deployment URL variables used to construct trusted auth origins (`VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL`).
 - **GitHub keepalive/backup workflow only:** `APP_URL` and `BACKUP_DB_URL`.
@@ -656,10 +655,10 @@ Phase 7 introduces an end-to-end automated job application pipeline, resume inte
 - **Data Models:**
   - `UserResume`: `id`, `userId`, `fileUrl`, `parsedText`, `skillsJson`, timestamps. Isolated strictly per user.
   - `Company`: `id`, `name`, `category`, `hrEmail`, `websiteUrl`, `location`, `description`, `lastRefreshedAt`, `hiresFromIndia`, `isIndiaBased`, `offersRemoteIndia`, `offersRelocation`, `atsProvider`, `atsSlug`, timestamps.
-  - `JobApplication`: `id`, `userId`, `companyId`, `jobTitle`, `jobUrl`, `jobLocation`, `externalJobId`, `postedAt`, `isLiveVerified`, `hrEmail`, `stage`, `appliedAt`, `nextActionAt`, `emailThreadId`, `autoSend`, `logs`, timestamps.
+  - `JobApplication`: `id`, `userId`, `companyId`, `jobTitle`, `jobUrl`, `jobLocation`, `externalJobId`, `postedAt`, `listingCheckedAt`, `isLiveVerified`, `hrEmail`, `stage`, `appliedAt`, `nextActionAt`, `emailThreadId`, `autoSend`, `logs`, timestamps.
   - `UserIntegration` (`provider: CANDIDATE_JOB_PROFILE`): stores candidate outreach settings (`email`, `experienceLevel`, `experienceYears`).
 - **100% Free, Real-Time Active Job Fetching Engine (`src/server/services/live-job-fetchers.ts`):**
-  - Completely eliminates synthetic / fake job generation. Every role queued in `TO_APPLY` is a verified, live opening fetched directly from free public ATS APIs and open-web IT aggregators:
+  - Apply shows openings observed in the last 24 hours. Dated listings must be at most 30 days old at ingestion. Undated roles are eligible only from a current employer ATS feed. Location filters and badges use the role’s reported location when available. A source check measures when a role was seen and cannot guarantee it remains open after the check. Sources include:
     - *Greenhouse Public Board API:* `https://boards-api.greenhouse.io/v1/boards/{slug}/jobs`
     - *Lever Public Postings API:* `https://api.lever.co/v0/postings/{slug}?mode=json`
     - *Ashby Public Job Board API:* `https://api.ashbyhq.com/posting-api/job-board/{slug}`
@@ -712,7 +711,7 @@ Phase 7 introduces an end-to-end automated job application pipeline, resume inte
     3. Priority 3 (Score 100+): International relocation & visa sponsorship.
     4. Within each tier, roles are sorted by recency (`postedAt`).
 - **Auto-Expiring Closed / Dead Postings:**
-  - When new live feeds are synced, unapplied postings in `TO_APPLY` (`appliedAt: null`) that no longer exist on the company's active live board are automatically purged so candidates never waste time on dead openings.
+  - A successful employer-board check withdraws missing openings. A failed board request leaves the last observation intact for up to 24 hours. Submitted application history remains available.
 - **Continuous Background Syncing (6-Hour Inngest Cron):**
   - Inngest cron worker `liveJobsContinuousSync` runs every 6 hours (`0 */6 * * *`) using `systemDb` in isolated `step.run()` blocks, keeping active candidate job boards constantly updated with the freshest openings.
   - Manual sync is available instantly on demand via `POST /api/jobs/refresh`.
@@ -746,8 +745,8 @@ Phase 7 introduces an end-to-end automated job application pipeline, resume inte
   - `FOREIGN`: International and remote-first companies providing visa sponsorship or hiring Indian engineers remotely (GitLab, Automattic, Booking.com, Canonical, DuckDuckGo).
 - **⚡ 2-Day Batch Refresh for ALL Channels:**
   - The 2-Day Refresh feature applies across **all 7 categories**, not just startups.
-  - Every 2 days, active hiring companies across all channels rotate into the Apply stage (`TO_APPLY`), listing at least 30-35+ verified opportunities.
-  - The batch refresh engine (`POST /api/jobs/refresh`) uses fast batch `updateMany` operations to synchronize hiring flags and maintain sub-second response times, eliminating interactive transaction timeouts.
+- Manual refresh queues up to 30 matching openings. The queue can be empty.
+  - Manual refresh depends on the response times and availability of the selected feeds.
 
 ### 3. Direct SMTP + IMAP Candidate Dispatch & Automated Recruiter Reply Detection
 - **Direct Mailbox Dispatch (`nodemailer`):** Candidates connect their real personal inbox (Gmail, Outlook, Zoho, or custom SMTP/IMAP) using an App Password. Outreach emails are dispatched directly from the candidate's real email address (`from: user.email`), ensuring messages natively appear in the user's real Sent mailbox.
@@ -763,11 +762,11 @@ Phase 7 introduces an end-to-end automated job application pipeline, resume inte
 - **Resume Attachment:** Candidate's uploaded resume document is attached directly to initial application emails.
 - **Automated IMAP Recruiter Reply Detection (`imapflow`):**
   - Connects to user's IMAP mailbox (`INBOX`) and searches messages received since `lastSyncedAt`.
-  - Pure domain matcher `matchRecruiterReply()` matches incoming replies if sender is not the user AND either the message headers reference `emailThreadId` or sender matches `application.hrEmail`.
+  - IMAP checks exact thread IDs, ignores mailer-daemon and postmaster bounces, and uses sender-only matching only for a unique posting-backed address among active follow-ups.
   - Matched applications automatically transition to `REPLIED`, clearing `nextActionAt` and appending a recruiter snippet to application logs.
 - **Hourly Inngest Cron (`jobFollowUpScheduler`):**
   - Runs every hour (`0 * * * *`). Iterates over all users with active `DIRECT_EMAIL` integrations in isolated `step.run()` blocks, scanning their IMAP inboxes before advancing pipeline stages.
-- **Deterministic MOCK Fallback:** If Direct Email is unconfigured, applications and follow-ups operate smoothly in deterministic MOCK mode without requiring any paid third-party API keys.
+- On a delivery error, the application stays in its current stage. Check the Sent folder before retrying an ambiguous SMTP failure.
 - **Mandatory Resume Gating (`UserResume`):** Candidates cannot apply to jobs without uploading a resume document (`.pdf`, `.doc`, `.docx`, `.txt`). The parser extracts technical skills into JSON and renders them as skill badges. Resume storage is strictly isolated per candidate.
 
 ### 4. AI Email Drafter
@@ -868,7 +867,7 @@ Phase 8 unifies all specialized learning and career modules (`/jobs`, `/novels`,
   - **RFC-Compliant Email Validation (`isValidEmailAddress`):** Validates email structure, rejects malformed strings, spaces, consecutive dots, and blocks placeholder/dummy domains (`example.com`, `test.com`, `localhost`, `yourcompany.com`, `mailinator.com`).
   - **Template Placeholder & Markdown Stripping (`sanitizeEmailContent`):** Recursively strips raw markdown symbols (`**`, `*`, `__`, `_`, `` ` ``, markdown links) and catches unresolved AI bracket placeholders (`[Your Name]`, `[Candidate Name]`, `<insert...>`, `[Company Name]`). If detected, throws an explicit `INVALID_EMAIL_PAYLOAD` ApiError before dispatch.
   - **Clean Responsive HTML Output:** Formats clean, inline-styled `<p>` tags with system typography for Nodemailer's `html` payload alongside clean plain text.
-  - **Verified Inbound Recruiting Addresses:** Replaced bounced addresses (e.g., `careers@nagarro.com` for Nagarro; `jobs@gitlab.com` for GitLab). Open aggregators without verified corporate domains leave `hrEmail: ""` to ensure candidates apply on portal rather than sending bounced emails.
+  - The app checks the employer board for the same posting ID, URL and employer-domain application email before sending a resume or follow-up. A posting can offer portal applications only. Mailbox delivery and recruiter response are separate from SMTP acceptance.
 - **Strict Single-Active-Novel Lock (`src/lib/domain/novels.ts`, `src/server/services/novels.ts`, `/novels`):**
   - **Server-Side Lock Guard (`canOpenNovel`, HTTP 409 `ACTIVE_NOVEL_LOCKED`):** When a user has a novel session in `"READING"` status, all other novels in the catalog are locked. Initiating or reading another novel is rejected server-side with HTTP 409.
   - **UI Catalog Locking:** `/novels` renders a prominent "Currently Reading" banner with "Continue Reading" button. All other catalog cards display a locked badge `🔒 Finish "<Active Novel Title>" to unlock` with disabled action buttons.

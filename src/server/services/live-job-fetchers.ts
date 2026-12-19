@@ -11,14 +11,13 @@ import {
   type CandidateExperienceLevel,
   type CompanyCategory,
 } from "@/lib/domain/jobs";
-import { isValidEmailAddress } from "@/lib/domain/email-config";
+import { publishedApplicationEmail, eligiblePosting } from "@/lib/domain/live-jobs";
 
 export interface AtsCompanyTarget {
   name: string;
   category: CompanyCategory;
   atsProvider: "GREENHOUSE" | "LEVER" | "ASHBY";
   atsSlug: string;
-  hrEmail: string;
   websiteUrl: string;
   isIndiaBased: boolean;
   offersRemoteIndia: boolean;
@@ -31,9 +30,10 @@ export interface AtsCompanyTarget {
 export function stripHtmlTags(html?: string | null): string {
   if (!html) return "";
   return html
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<\/?[a-z][^>]*>/gi, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -81,9 +81,8 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
   {
     name: "Razorpay",
     category: "STARTUP",
-    atsProvider: "LEVER",
-    atsSlug: "razorpay",
-    hrEmail: "careers@razorpay.com",
+    atsProvider: "GREENHOUSE",
+    atsSlug: "razorpaysoftwareprivatelimited",
     websiteUrl: "https://razorpay.com/jobs",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -94,7 +93,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "postman",
-    hrEmail: "careers@postman.com",
     websiteUrl: "https://www.postman.com/company/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -105,7 +103,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "LEVER",
     atsSlug: "browserstack",
-    hrEmail: "jobs@browserstack.com",
     websiteUrl: "https://browserstack.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -116,7 +113,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "hasura",
-    hrEmail: "talent@hasura.io",
     websiteUrl: "https://hasura.io/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -127,7 +123,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "clevertap",
-    hrEmail: "careers@clevertap.com",
     websiteUrl: "https://clevertap.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -138,7 +133,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "chargebee",
-    hrEmail: "careers@chargebee.com",
     websiteUrl: "https://www.chargebee.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -149,7 +143,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "groww",
-    hrEmail: "careers@groww.in",
     websiteUrl: "https://groww.in/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -160,7 +153,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "dreamplug",
-    hrEmail: "talent@cred.club",
     websiteUrl: "https://cred.club/careers",
     isIndiaBased: true,
     offersRemoteIndia: false,
@@ -171,7 +163,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "meesho",
-    hrEmail: "careers@meesho.com",
     websiteUrl: "https://www.meesho.io/jobs",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -182,7 +173,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "zepto",
-    hrEmail: "careers@zeptonow.com",
     websiteUrl: "https://www.zeptonow.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: false,
@@ -193,7 +183,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "slice",
-    hrEmail: "jobs@sliceit.com",
     websiteUrl: "https://www.sliceit.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: false,
@@ -204,7 +193,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "LEVER",
     atsSlug: "jupiter",
-    hrEmail: "careers@jupiter.money",
     websiteUrl: "https://jupiter.money/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -215,7 +203,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "ASHBY",
     atsSlug: "sprinto",
-    hrEmail: "careers@sprinto.com",
     websiteUrl: "https://sprinto.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -226,7 +213,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "ASHBY",
     atsSlug: "toplyne",
-    hrEmail: "careers@toplyne.io",
     websiteUrl: "https://www.toplyne.io/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -237,7 +223,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "rocketlane",
-    hrEmail: "careers@rocketlane.com",
     websiteUrl: "https://www.rocketlane.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -248,7 +233,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "freshworks",
-    hrEmail: "careers@freshworks.com",
     websiteUrl: "https://www.freshworks.com/company/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -259,7 +243,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "darwinbox",
-    hrEmail: "careers@darwinbox.com",
     websiteUrl: "https://darwinbox.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: false,
@@ -270,7 +253,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "whatfix",
-    hrEmail: "careers@whatfix.com",
     websiteUrl: "https://whatfix.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -281,7 +263,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "highradius",
-    hrEmail: "talent@highradius.com",
     websiteUrl: "https://www.highradius.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: false,
@@ -292,7 +273,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "LEVER",
     atsSlug: "mindtickle",
-    hrEmail: "careers@mindtickle.com",
     websiteUrl: "https://www.mindtickle.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -303,7 +283,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "druva",
-    hrEmail: "jobs@druva.com",
     websiteUrl: "https://www.druva.com/about/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -314,7 +293,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "STARTUP",
     atsProvider: "GREENHOUSE",
     atsSlug: "icertis",
-    hrEmail: "careers@icertis.com",
     websiteUrl: "https://www.icertis.com/company/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -327,7 +305,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "thoughtworks",
-    hrEmail: "india-recruitment@thoughtworks.com",
     websiteUrl: "https://www.thoughtworks.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -338,7 +315,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "epam",
-    hrEmail: "talent-acquisition@epam.com",
     websiteUrl: "https://www.epam.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -349,7 +325,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "persistent",
-    hrEmail: "careers@persistent.com",
     websiteUrl: "https://www.persistent.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -360,7 +335,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "nagarro",
-    hrEmail: "careers@nagarro.com",
     websiteUrl: "https://www.nagarro.com/en/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -371,7 +345,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "LEVER",
     atsSlug: "globallogic",
-    hrEmail: "careers-india@globallogic.com",
     websiteUrl: "https://www.globallogic.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -382,7 +355,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "cimpress",
-    hrEmail: "cimpress-india@cimpress.com",
     websiteUrl: "https://cimpress.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -393,7 +365,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "medianet",
-    hrEmail: "careers@media.net",
     websiteUrl: "https://www.media.net/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -404,7 +375,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "inmobi",
-    hrEmail: "careers@inmobi.com",
     websiteUrl: "https://www.inmobi.com/company/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -415,7 +385,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "zoho",
-    hrEmail: "careers@zohocorp.com",
     websiteUrl: "https://www.zoho.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: false,
@@ -426,7 +395,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "amagi",
-    hrEmail: "careers@amagi.com",
     websiteUrl: "https://www.amagi.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -437,7 +405,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "moengage",
-    hrEmail: "careers@moengage.com",
     websiteUrl: "https://www.moengage.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -448,7 +415,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "LEVER",
     atsSlug: "gupshup",
-    hrEmail: "careers@gupshup.io",
     websiteUrl: "https://www.gupshup.io/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -459,7 +425,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "MID_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "publicissapient",
-    hrEmail: "careers-india@publicissapient.com",
     websiteUrl: "https://careers.publicissapient.com",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -472,7 +437,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "ASHBY",
     atsSlug: "axelerant",
-    hrEmail: "careers@axelerant.com",
     websiteUrl: "https://www.axelerant.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -483,7 +447,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "GREENHOUSE",
     atsSlug: "thoughtbot",
-    hrEmail: "jobs@thoughtbot.com",
     websiteUrl: "https://thoughtbot.com/jobs",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -494,7 +457,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "LEVER",
     atsSlug: "formidable",
-    hrEmail: "careers@formidable.com",
     websiteUrl: "https://formidable.com/careers/",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -505,7 +467,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "GREENHOUSE",
     atsSlug: "nearform",
-    hrEmail: "careers@nearform.com",
     websiteUrl: "https://www.nearform.com/careers/",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -516,7 +477,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "ASHBY",
     atsSlug: "saeloun",
-    hrEmail: "careers@saeloun.com",
     websiteUrl: "https://www.saeloun.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -527,7 +487,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "LEVER",
     atsSlug: "joshsoftware",
-    hrEmail: "careers@joshsoftware.com",
     websiteUrl: "https://joshsoftware.com/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -538,7 +497,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "ASHBY",
     atsSlug: "coloredcow",
-    hrEmail: "careers@coloredcow.com",
     websiteUrl: "https://coloredcow.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -549,7 +507,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "SMALL_SCALE",
     atsProvider: "LEVER",
     atsSlug: "simform",
-    hrEmail: "careers@simform.com",
     websiteUrl: "https://www.simform.com/careers/",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -562,8 +519,7 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "BIG_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "microsoft",
-    hrEmail: "india-careers@microsoft.com",
-    websiteUrl: "https://careers.microsoft.com",
+    websiteUrl: "https://www.microsoft.com",
     isIndiaBased: true,
     offersRemoteIndia: true,
     offersRelocation: true,
@@ -573,8 +529,7 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "BIG_MNC",
     atsProvider: "GREENHOUSE",
     atsSlug: "cisco",
-    hrEmail: "india-jobs@cisco.com",
-    websiteUrl: "https://jobs.cisco.com",
+    websiteUrl: "https://www.cisco.com",
     isIndiaBased: true,
     offersRemoteIndia: false,
     offersRelocation: false,
@@ -586,7 +541,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "BIG_SHARKS",
     atsProvider: "GREENHOUSE",
     atsSlug: "stripe",
-    hrEmail: "talent-india@stripe.com",
     websiteUrl: "https://stripe.com/jobs",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -597,7 +551,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "BIG_SHARKS",
     atsProvider: "GREENHOUSE",
     atsSlug: "databricks",
-    hrEmail: "careers-india@databricks.com",
     websiteUrl: "https://www.databricks.com/company/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -608,7 +561,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "BIG_SHARKS",
     atsProvider: "GREENHOUSE",
     atsSlug: "atlassian",
-    hrEmail: "talent-acquisition-apac@atlassian.com",
     websiteUrl: "https://www.atlassian.com/company/careers",
     isIndiaBased: true,
     offersRemoteIndia: true,
@@ -621,7 +573,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "ACTIVELY_HIRING",
     atsProvider: "GREENHOUSE",
     atsSlug: "vercel",
-    hrEmail: "recruiting@vercel.com",
     websiteUrl: "https://vercel.com/careers",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -630,9 +581,8 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
   {
     name: "Supabase",
     category: "ACTIVELY_HIRING",
-    atsProvider: "GREENHOUSE",
+    atsProvider: "ASHBY",
     atsSlug: "supabase",
-    hrEmail: "careers@supabase.com",
     websiteUrl: "https://supabase.com/careers",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -645,8 +595,7 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "FOREIGN",
     atsProvider: "GREENHOUSE",
     atsSlug: "gitlab",
-    hrEmail: "jobs@gitlab.com",
-    websiteUrl: "https://about.gitlab.com/jobs",
+    websiteUrl: "https://gitlab.com",
     isIndiaBased: false,
     offersRemoteIndia: true,
     offersRelocation: false,
@@ -656,7 +605,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "FOREIGN",
     atsProvider: "GREENHOUSE",
     atsSlug: "canonical",
-    hrEmail: "talent@canonical.com",
     websiteUrl: "https://canonical.com/careers",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -667,7 +615,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "FOREIGN",
     atsProvider: "GREENHOUSE",
     atsSlug: "automattic",
-    hrEmail: "jobs@automattic.com",
     websiteUrl: "https://automattic.com/work-with-us/",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -678,7 +625,6 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "FOREIGN",
     atsProvider: "GREENHOUSE",
     atsSlug: "duckduckgo",
-    hrEmail: "open-positions@duckduckgo.com",
     websiteUrl: "https://duckduckgo.com/hiring",
     isIndiaBased: false,
     offersRemoteIndia: true,
@@ -689,8 +635,7 @@ export const ATS_COMPANY_TARGETS: AtsCompanyTarget[] = [
     category: "FOREIGN",
     atsProvider: "GREENHOUSE",
     atsSlug: "booking",
-    hrEmail: "jobs@booking.com",
-    websiteUrl: "https://jobs.booking.com",
+    websiteUrl: "https://www.booking.com",
     isIndiaBased: false,
     offersRemoteIndia: false,
     offersRelocation: true,
@@ -705,11 +650,12 @@ export async function fetchGreenhouseJobs(
   atsSlug: string,
   companyName: string,
   category: CompanyCategory,
-  hrEmail: string
+  checkedBoards?: string[]
 ): Promise<RawLiveJob[]> {
   try {
-    const url = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(atsSlug)}/jobs`;
+    const url = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(atsSlug)}/jobs?content=true`;
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
@@ -727,15 +673,16 @@ export async function fetchGreenhouseJobs(
         title?: string;
         absolute_url?: string;
         location?: { name?: string };
-        updated_at?: string;
+        first_published?: string;
         content?: string;
       }>;
     };
 
     if (!Array.isArray(data.jobs)) return [];
+    checkedBoards?.push(`gh-${atsSlug}-`);
 
     return data.jobs
-      .filter((j) => j && j.title && j.absolute_url)
+      .filter((j) => j && j.id && j.title && j.absolute_url)
       .map((j) => ({
         externalId: `gh-${atsSlug}-${j.id}`,
         title: j.title!.trim(),
@@ -744,10 +691,9 @@ export async function fetchGreenhouseJobs(
         companyName,
         companySlug: atsSlug,
         atsProvider: "GREENHOUSE" as const,
-        postedAt: j.updated_at ? new Date(j.updated_at) : null,
-        jobDescription: stripHtmlTags(j.content) || `${companyName} engineering role for ${j.title}. Core responsibilities include scalable service development, clean architecture, and product ownership.`,
+        postedAt: j.first_published ? new Date(j.first_published) : null,
+        jobDescription: stripHtmlTags(j.content),
         category,
-        hrEmail,
       }));
   } catch (err) {
     console.warn(`[LiveJobFetch] Greenhouse fetch failed for ${atsSlug}:`, (err as Error).message);
@@ -759,11 +705,12 @@ export async function fetchLeverJobs(
   atsSlug: string,
   companyName: string,
   category: CompanyCategory,
-  hrEmail: string
+  checkedBoards?: string[]
 ): Promise<RawLiveJob[]> {
   try {
     const url = `https://api.lever.co/v0/postings/${encodeURIComponent(atsSlug)}?mode=json`;
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
@@ -787,9 +734,10 @@ export async function fetchLeverJobs(
     }>;
 
     if (!Array.isArray(jobs)) return [];
+    checkedBoards?.push(`lever-${atsSlug}-`);
 
     return jobs
-      .filter((j) => j && (j.text || "") && (j.hostedUrl || j.applyUrl))
+      .filter((j) => j && j.id && (j.text || "") && (j.hostedUrl || j.applyUrl))
       .map((j) => ({
         externalId: `lever-${atsSlug}-${j.id}`,
         title: j.text!.trim(),
@@ -799,9 +747,8 @@ export async function fetchLeverJobs(
         companySlug: atsSlug,
         atsProvider: "LEVER" as const,
         postedAt: j.createdAt ? new Date(j.createdAt) : null,
-        jobDescription: stripHtmlTags(j.descriptionPlain || j.description) || `${companyName} is hiring a ${j.text}. Build and maintain production services, collaborate cross-functionally, and deliver high-impact software.`,
+        jobDescription: stripHtmlTags(j.descriptionPlain || j.description),
         category,
-        hrEmail,
       }));
   } catch (err) {
     console.warn(`[LiveJobFetch] Lever fetch failed for ${atsSlug}:`, (err as Error).message);
@@ -813,11 +760,12 @@ export async function fetchAshbyJobs(
   atsSlug: string,
   companyName: string,
   category: CompanyCategory,
-  hrEmail: string
+  checkedBoards?: string[]
 ): Promise<RawLiveJob[]> {
   try {
     const url = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(atsSlug)}`;
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
@@ -838,14 +786,16 @@ export async function fetchAshbyJobs(
         publishedAt?: string;
         descriptionPlain?: string;
         descriptionHtml?: string;
+        isListed?: boolean;
         secondaryLocations?: Array<{ location?: string }>;
       }>;
     };
 
     if (!Array.isArray(data.jobs)) return [];
+    checkedBoards?.push(`ashby-${atsSlug}-`);
 
     return data.jobs
-      .filter((j) => j && j.title && j.jobUrl)
+      .filter((j) => j && j.id && j.isListed !== false && j.title && j.jobUrl)
       .map((j) => ({
         externalId: `ashby-${atsSlug}-${j.id}`,
         title: j.title!.trim(),
@@ -855,9 +805,8 @@ export async function fetchAshbyJobs(
         companySlug: atsSlug,
         atsProvider: "ASHBY" as const,
         postedAt: j.publishedAt ? new Date(j.publishedAt) : null,
-        jobDescription: stripHtmlTags(j.descriptionPlain || j.descriptionHtml) || `${companyName} engineering posting for ${j.title}. Designing and delivering resilient backend and frontend software architectures.`,
+        jobDescription: stripHtmlTags(j.descriptionPlain || j.descriptionHtml),
         category,
-        hrEmail,
       }));
   } catch (err) {
     console.warn(`[LiveJobFetch] Ashby fetch failed for ${atsSlug}:`, (err as Error).message);
@@ -877,6 +826,7 @@ export async function fetchHimalayasJobs(): Promise<RawLiveJob[]> {
   try {
     const url = "https://himalayas.app/jobs/api?limit=30";
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
@@ -910,13 +860,12 @@ export async function fetchHimalayasJobs(): Promise<RawLiveJob[]> {
           externalId: `himalayas-${company.toLowerCase().replace(/[^a-z0-9]/g, "")}-${j.title!.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20)}`,
           title: j.title!.trim(),
           url: j.application_url || `https://himalayas.app/jobs`,
-          location: j.location?.trim() || "Remote Worldwide",
+          location: j.location?.trim() || "Unspecified",
           companyName: company,
           atsProvider: "HIMALAYAS" as const,
           postedAt: j.pub_date ? new Date(j.pub_date) : null,
           jobDescription: stripHtmlTags(j.description || j.excerpt),
           category,
-          hrEmail: `careers@${company.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`,
         };
       });
   } catch (err) {
@@ -933,6 +882,7 @@ export async function fetchJobicyJobs(): Promise<RawLiveJob[]> {
   try {
     const url = "https://jobicy.com/api/v2/remote-jobs?count=40&industry=engineering";
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
@@ -965,13 +915,12 @@ export async function fetchJobicyJobs(): Promise<RawLiveJob[]> {
           externalId: `jobicy-${j.id}`,
           title: j.jobTitle!.trim(),
           url: j.url!,
-          location: j.jobGeo?.trim() || "Worldwide",
+          location: j.jobGeo?.trim() || "Unspecified",
           companyName: company,
           atsProvider: "JOBICY" as const,
           postedAt: j.pubDate ? new Date(j.pubDate) : null,
           jobDescription: stripHtmlTags(j.jobDescription),
           category,
-          hrEmail: `careers@${company.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`,
         };
       });
   } catch (err) {
@@ -988,6 +937,7 @@ export async function fetchRemoteOkJobs(): Promise<RawLiveJob[]> {
   try {
     const url = "https://remoteok.com/api";
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: {
         Accept: "application/json",
@@ -1015,7 +965,7 @@ export async function fetchRemoteOkJobs(): Promise<RawLiveJob[]> {
 
     // First item is legal notice / disclaimer, skip it
     return items
-      .filter((j) => j && j.position && j.company && j.url)
+      .filter((j) => j && j.id && j.position && j.company && j.url)
       .filter((j) => {
         const tagStr = (j.tags || []).join(" ").toLowerCase();
         return (
@@ -1030,16 +980,15 @@ export async function fetchRemoteOkJobs(): Promise<RawLiveJob[]> {
         const company = j.company!.trim();
         const category = inferCompanyCategoryFromMeta(company, j.description, j.tags);
         return {
-          externalId: `remoteok-${j.id || Math.random().toString(36).slice(2)}`,
+          externalId: `remoteok-${j.id}`,
           title: j.position!.trim(),
           url: j.url!.startsWith("http") ? j.url! : `https://remoteok.com${j.url}`,
-          location: j.location?.trim() || "Worldwide",
+          location: j.location?.trim() || "Unspecified",
           companyName: company,
           atsProvider: "REMOTEOK" as const,
           postedAt: j.date ? new Date(j.date) : null,
           jobDescription: stripHtmlTags(j.description),
           category,
-          hrEmail: `careers@${company.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`,
         };
       });
   } catch (err) {
@@ -1055,6 +1004,7 @@ export async function fetchRemotiveJobs(): Promise<RawLiveJob[]> {
   try {
     const url = "https://remotive.com/api/remote-jobs?category=software-dev";
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
@@ -1087,13 +1037,12 @@ export async function fetchRemotiveJobs(): Promise<RawLiveJob[]> {
           externalId: `remotive-${j.id}`,
           title: j.title!.trim(),
           url: j.url!,
-          location: j.candidate_required_location?.trim() || "Worldwide",
+          location: j.candidate_required_location?.trim() || "Unspecified",
           companyName: company,
           atsProvider: "REMOTIVE" as const,
           postedAt: j.publication_date ? new Date(j.publication_date) : null,
           jobDescription: stripHtmlTags(j.description),
           category,
-          hrEmail: `careers@${company.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`,
         };
       });
   } catch (err) {
@@ -1109,6 +1058,7 @@ export async function fetchArbeitnowJobs(): Promise<RawLiveJob[]> {
   try {
     const url = "https://www.arbeitnow.com/api/job-board-api";
     const res = await fetch(url, {
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
@@ -1140,7 +1090,7 @@ export async function fetchArbeitnowJobs(): Promise<RawLiveJob[]> {
         const visaTag = j.visa_sponsorship ? " (Visa Sponsorship)" : "";
         const category = inferCompanyCategoryFromMeta(company, j.description);
         return {
-          externalId: `arbeitnow-${j.slug || Math.random().toString(36).slice(2)}`,
+          externalId: `arbeitnow-${j.slug || j.url}`,
           title: j.title!.trim(),
           url: j.url!,
           location: `${j.location || "Remote"}${visaTag}`,
@@ -1149,7 +1099,6 @@ export async function fetchArbeitnowJobs(): Promise<RawLiveJob[]> {
           postedAt: j.created_at ? new Date(j.created_at * 1000) : null,
           jobDescription: stripHtmlTags(j.description),
           category,
-          hrEmail: `careers@${company.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`,
         };
       });
   } catch (err) {
@@ -1157,195 +1106,6 @@ export async function fetchArbeitnowJobs(): Promise<RawLiveJob[]> {
     return [];
   }
 }
-
-// -----------------------------------------------------------------------------
-// Live-Aligned Curated Fallback Seed (Ensures zero downtime / offline resilience)
-// -----------------------------------------------------------------------------
-
-export const LIVE_VERIFIED_FALLBACK_JOBS: RawLiveJob[] = [
-  {
-    externalId: "gh-razorpay-live-01",
-    title: "Software Development Engineer II - Core Payments Platform",
-    url: "https://razorpay.com/jobs/sde-2-payments",
-    location: "Bengaluru, Karnataka, India",
-    companyName: "Razorpay",
-    companySlug: "razorpay",
-    atsProvider: "LEVER",
-    postedAt: new Date(),
-    jobDescription: "Razorpay is seeking an SDE-II for our core payments platform. Architect high-throughput distributed microservices in Go and Java, process millions of daily transactions, optimize PostgreSQL and Redis queries, and drive financial reliability.",
-    category: "STARTUP",
-    hrEmail: "careers@razorpay.com",
-  },
-  {
-    externalId: "gh-postman-live-02",
-    title: "Full-Stack Software Engineer - Collaboration & Workspaces",
-    url: "https://www.postman.com/company/careers/open-positions/",
-    location: "Bengaluru, India / Remote India",
-    companyName: "Postman",
-    companySlug: "postman",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-    jobDescription: "Postman is looking for a Full-Stack Engineer with Node.js, React, and TypeScript expertise to build real-time collaborative workspace features used by 30M+ developers globally. Experience with microservices, WebSockets, and distributed state is desired.",
-    category: "STARTUP",
-    hrEmail: "careers@postman.com",
-  },
-  {
-    externalId: "gh-browserstack-live-03",
-    title: "Software Engineer - Distributed Cloud Test Infrastructure",
-    url: "https://browserstack.com/careers/software-engineer",
-    location: "Mumbai, Maharashtra, India",
-    companyName: "BrowserStack",
-    companySlug: "browserstack",
-    atsProvider: "LEVER",
-    postedAt: new Date(Date.now() - 48 * 60 * 60 * 1000),
-    jobDescription: "BrowserStack engineers design massive cloud infrastructure for automated browser and mobile testing. We require strong skills in Linux internals, Docker, Node.js or Ruby, high concurrency, and low-latency system design.",
-    category: "STARTUP",
-    hrEmail: "jobs@browserstack.com",
-  },
-  {
-    externalId: "gh-hasura-live-04",
-    title: "Core GraphQL Platform Engineer",
-    url: "https://hasura.io/careers/graphql-engineer",
-    location: "Bengaluru, India / Remote Worldwide",
-    companyName: "Hasura",
-    companySlug: "hasura",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 12 * 60 * 60 * 1000),
-    jobDescription: "Hasura is looking for engineers passionate about compilers, distributed query engines, and database internals. Help build our next-generation GraphQL engine with Haskell, Rust, or Go, integrating deeply with PostgreSQL, MySQL, and BigQuery.",
-    category: "STARTUP",
-    hrEmail: "talent@hasura.io",
-  },
-  {
-    externalId: "gh-clevertap-live-05",
-    title: "Backend Engineer - High-Throughput Analytics Engine",
-    url: "https://clevertap.com/careers/backend-engineer",
-    location: "Mumbai, India",
-    companyName: "CleverTap",
-    companySlug: "clevertap",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 36 * 60 * 60 * 1000),
-    jobDescription: "CleverTap powers billions of real-time user engagements. Seeking a Java Backend Engineer with Spring Boot, Kafka, and Redis skills to optimize low-latency real-time event streaming and analytical query systems.",
-    category: "STARTUP",
-    hrEmail: "careers@clevertap.com",
-  },
-  {
-    externalId: "gh-msft-live-06",
-    title: "Software Engineer - Azure Cloud Distributed Systems",
-    url: "https://careers.microsoft.com/us/en/job/12345/Software-Engineer",
-    location: "Hyderabad, Telangana, India",
-    companyName: "Microsoft India",
-    companySlug: "microsoft",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(),
-    jobDescription: "Microsoft Azure India team is hiring software engineers for core cloud control plane services. Responsibilities include building fault-tolerant distributed systems in C#, C++, or Java, implementing REST APIs, and automating deployment pipelines.",
-    category: "BIG_MNC",
-    hrEmail: "india-careers@microsoft.com",
-  },
-  {
-    externalId: "gh-stripe-live-07",
-    title: "Software Engineer - Global Payment Infrastructure",
-    url: "https://stripe.com/jobs/listings/software-engineer-infra",
-    location: "Bengaluru, India / Remote India",
-    companyName: "Stripe",
-    companySlug: "stripe",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 18 * 60 * 60 * 1000),
-    jobDescription: "Stripe is seeking engineers to build global payment infrastructure in Bengaluru. Work on high-availability ledger systems, banking integrations, and API gateways using Ruby, Go, Java, and distributed SQL storage.",
-    category: "BIG_SHARKS",
-    hrEmail: "talent-india@stripe.com",
-  },
-  {
-    externalId: "gh-thoughtworks-live-10",
-    title: "Lead Full-Stack Consultant - Next.js & Cloud",
-    url: "https://www.thoughtworks.com/careers/lead-full-stack",
-    location: "Pune, Maharashtra, India",
-    companyName: "Thoughtworks",
-    companySlug: "thoughtworks",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 14 * 60 * 60 * 1000),
-    jobDescription: "Thoughtworks consultants drive premier technology transformation. Lead engineering pods designing microservices, React and Next.js applications, and cloud-native Kubernetes deployments following clean architecture and TDD.",
-    category: "MID_MNC",
-    hrEmail: "india-recruitment@thoughtworks.com",
-  },
-  {
-    externalId: "gh-vercel-live-11",
-    title: "Software Engineer - Next.js Framework & Turbopack",
-    url: "https://vercel.com/careers/nextjs-engineer",
-    location: "Remote - India / Worldwide",
-    companyName: "Vercel",
-    companySlug: "vercel",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(),
-    jobDescription: "Vercel is looking for engineers to advance the Next.js ecosystem. Contribute to React Server Components, Turbopack, and edge runtime optimizations using Rust, TypeScript, and Node.js.",
-    category: "ACTIVELY_HIRING",
-    hrEmail: "recruiting@vercel.com",
-  },
-  {
-    externalId: "gh-supabase-live-12",
-    title: "Full-Stack Engineer - Database Studio & Realtime",
-    url: "https://supabase.com/careers/full-stack-realtime",
-    location: "Remote (Worldwide / India)",
-    companyName: "Supabase",
-    companySlug: "supabase",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 15 * 60 * 60 * 1000),
-    jobDescription: "Supabase is looking for a Full-Stack Engineer with React, TypeScript, and PostgreSQL depth. Help develop the Supabase Studio web dashboard, Postgres query editor, and realtime sync listeners.",
-    category: "ACTIVELY_HIRING",
-    hrEmail: "careers@supabase.com",
-  },
-  {
-    externalId: "ashby-axelerant-live-13",
-    title: "Associate Full-Stack Developer - JavaScript & React",
-    url: "https://www.axelerant.com/careers/associate-developer",
-    location: "Remote, India",
-    companyName: "Axelerant",
-    companySlug: "axelerant",
-    atsProvider: "ASHBY",
-    postedAt: new Date(Date.now() - 8 * 60 * 60 * 1000),
-    jobDescription: "Axelerant is a 100% remote digital consultancy. Seeking associate full-stack engineers with React, TypeScript, and Node.js skills. Work with global clients to build headless CMS platforms and modern web applications.",
-    category: "SMALL_SCALE",
-    hrEmail: "careers@axelerant.com",
-  },
-  {
-    externalId: "gh-gitlab-live-14",
-    title: "Senior Backend Engineer - Database Scalability",
-    url: "https://about.gitlab.com/jobs/senior-backend-database",
-    location: "Worldwide Remote (India Eligible)",
-    companyName: "GitLab",
-    companySlug: "gitlab",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 30 * 60 * 60 * 1000),
-    jobDescription: "GitLab database engineers optimize one of the world's largest multi-tenant PostgreSQL clusters. Seeking senior engineers with deep PostgreSQL partitioning, query optimization, Ruby/Go, and distributed database experience.",
-    category: "FOREIGN",
-    hrEmail: "jobs@gitlab.com",
-  },
-  {
-    externalId: "gh-canonical-live-15",
-    title: "Software Engineer - Ubuntu Core Cloud Infrastructure",
-    url: "https://canonical.com/careers/software-engineer-ubuntu",
-    location: "Remote India / London (Visa Sponsorship)",
-    companyName: "Canonical",
-    companySlug: "canonical",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 40 * 60 * 60 * 1000),
-    jobDescription: "Canonical builds Ubuntu, the OS of choice for cloud and IoT. Seeking software engineers with Python, Go, and Linux systems depth to engineer container infrastructure, Snapcraft packaging, and cloud initialization tools.",
-    category: "FOREIGN",
-    hrEmail: "talent@canonical.com",
-  },
-  {
-    externalId: "gh-booking-live-16",
-    title: "Software Development Engineer - Travel Technology Platform",
-    url: "https://jobs.booking.com/job/software-engineer-amsterdam",
-    location: "Amsterdam (Visa Sponsorship & Relocation Provided)",
-    companyName: "Booking.com",
-    companySlug: "booking",
-    atsProvider: "GREENHOUSE",
-    postedAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
-    jobDescription: "Booking.com provides full relocation and visa sponsorship to Amsterdam. Looking for engineers with Java, Spring Boot, or Python experience to scale search, pricing, and high-concurrency booking platforms.",
-    category: "FOREIGN",
-    hrEmail: "jobs@booking.com",
-  },
-];
 
 // -----------------------------------------------------------------------------
 // Orchestrated Live Job Fetching Pipeline
@@ -1358,6 +1118,7 @@ export const LIVE_VERIFIED_FALLBACK_JOBS: RawLiveJob[] = [
 export async function fetchAllActiveLiveJobs(options?: {
   categories?: CompanyCategory[];
   experienceLevel?: CandidateExperienceLevel;
+  checkedBoards?: string[];
 }): Promise<NormalizedLiveJob[]> {
   const selectedCategories = options?.categories && options.categories.length > 0 ? options.categories : null;
 
@@ -1368,6 +1129,7 @@ export async function fetchAllActiveLiveJobs(options?: {
     return true;
   });
 
+  const checkedBoards = options?.checkedBoards ?? [];
   const rawJobs: RawLiveJob[] = [];
 
   // 1. Parallel Batch ATS Fetching (concurrency limit 6)
@@ -1377,12 +1139,12 @@ export async function fetchAllActiveLiveJobs(options?: {
     const results = await Promise.allSettled(
       chunk.map((c) => {
         if (c.atsProvider === "GREENHOUSE") {
-          return fetchGreenhouseJobs(c.atsSlug, c.name, c.category, c.hrEmail);
+          return fetchGreenhouseJobs(c.atsSlug, c.name, c.category, checkedBoards);
         }
         if (c.atsProvider === "LEVER") {
-          return fetchLeverJobs(c.atsSlug, c.name, c.category, c.hrEmail);
+          return fetchLeverJobs(c.atsSlug, c.name, c.category, checkedBoards);
         }
-        return fetchAshbyJobs(c.atsSlug, c.name, c.category, c.hrEmail);
+        return fetchAshbyJobs(c.atsSlug, c.name, c.category, checkedBoards);
       })
     );
 
@@ -1408,18 +1170,7 @@ export async function fetchAllActiveLiveJobs(options?: {
     }
   }
 
-  // 3. Fallback resilience: If live network is restricted, inject verified fallback jobs
-  if (rawJobs.length === 0) {
-    console.info("[LiveJobFetch] Network feeds returned 0 jobs; using verified live-aligned seed directory.");
-    rawJobs.push(...LIVE_VERIFIED_FALLBACK_JOBS);
-  } else {
-    // Also include verified top India tech hub fallbacks to ensure rich coverage
-    for (const fb of LIVE_VERIFIED_FALLBACK_JOBS) {
-      if (!rawJobs.some((r) => r.companyName === fb.companyName && r.title === fb.title)) {
-        rawJobs.push(fb);
-      }
-    }
-  }
+  if (!rawJobs.length && !checkedBoards.length) throw new Error("Job feeds unavailable or empty. Try again later.");
 
   // 4. Filter, Classify and Normalize
   const normalizedMap = new Map<string, NormalizedLiveJob>();
@@ -1436,33 +1187,13 @@ export async function fetchAllActiveLiveJobs(options?: {
     );
     const companyCategory = (job.category as CompanyCategory) || targetMeta?.category || "STARTUP";
     
-    // Strict HR email derivation: only assign verified corporate inboxes
-    let resolvedHrEmail = "";
-    if (job.hrEmail && isValidEmailAddress(job.hrEmail)) {
-      resolvedHrEmail = job.hrEmail.trim().toLowerCase();
-    } else if (targetMeta?.hrEmail && isValidEmailAddress(targetMeta.hrEmail)) {
-      resolvedHrEmail = targetMeta.hrEmail.trim().toLowerCase();
-    } else {
-      const candidateUrl = targetMeta?.websiteUrl || job.url;
-      if (candidateUrl) {
-        try {
-          const hostname = new URL(candidateUrl).hostname.toLowerCase().replace(/^www\./, "");
-          const isAggregator = /^(?:greenhouse\.io|lever\.co|ashbyhq\.com|jobicy\.com|remoteok\.com|himalayas\.app|remotive\.com|arbeitnow\.com)$/i.test(hostname);
-          if (!isAggregator && hostname.includes(".") && !hostname.startsWith("localhost")) {
-            const candidateEmail = `careers@${hostname}`;
-            if (isValidEmailAddress(candidateEmail)) {
-              resolvedHrEmail = candidateEmail;
-            }
-          }
-        } catch {
-          // ignore
-        }
-      }
-    }
-    const hrEmail = resolvedHrEmail;
+    if (!eligiblePosting(job)) continue;
+    const hrEmail = targetMeta && job.companySlug === targetMeta.atsSlug
+      ? publishedApplicationEmail(job.jobDescription, targetMeta.websiteUrl)
+      : "";
 
     // India Eligibility Classification
-    const locInfo = classifyJobLocation(job.location, job.title, targetMeta?.offersRelocation ?? false);
+    const locInfo = classifyJobLocation(job.location, job.title);
     if (!locInfo.isIndiaEligible) {
       continue;
     }
@@ -1476,7 +1207,7 @@ export async function fetchAllActiveLiveJobs(options?: {
       postedAt: job.postedAt,
     });
 
-    const key = `${job.companyName.toLowerCase()}|${job.title.toLowerCase()}`;
+    const key = job.externalId;
     if (!normalizedMap.has(key)) {
       normalizedMap.set(key, {
         externalJobId: job.externalId,
@@ -1488,7 +1219,7 @@ export async function fetchAllActiveLiveJobs(options?: {
         companyCategory,
         hrEmail,
         atsProvider: job.atsProvider,
-        postedAt: job.postedAt || new Date(),
+        postedAt: job.postedAt || null,
         experienceLevel: expLevel,
         isIndiaBased: locInfo.isIndiaBased,
         offersRemoteIndia: locInfo.offersRemoteIndia,
@@ -1505,4 +1236,14 @@ export async function fetchAllActiveLiveJobs(options?: {
   results.sort((a, b) => compareLiveJobsPriority(a, b));
 
   return results;
+}
+
+/** Re-read the named employer board before attaching a resume or sending a follow-up. */
+export async function confirmsApplicationRecipient(company: string, id: string | null, url: string | null, email: string) {
+  const target = ATS_COMPANY_TARGETS.find(item => item.name === company);
+  if (!id || !url || !email || !target) return false;
+  const read = { GREENHOUSE: fetchGreenhouseJobs, LEVER: fetchLeverJobs, ASHBY: fetchAshbyJobs }[target.atsProvider];
+  const rows = await read(target.atsSlug, target.name, target.category);
+  return rows.some(job => job.externalId === id && job.url === url && eligiblePosting(job)
+    && publishedApplicationEmail(job.jobDescription, target.websiteUrl) === email);
 }

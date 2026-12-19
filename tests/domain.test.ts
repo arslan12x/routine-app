@@ -31,6 +31,7 @@ import {
   matchesLocationFilter,
 } from "../src/lib/domain/jobs.ts";
 import {
+  publishedApplicationEmail, eligiblePosting, type RawLiveJob,
   isEngineeringRole,
   classifyJobLocation,
   scoreLiveJobPriority,
@@ -759,7 +760,7 @@ Date,Description,Amount
         const categoryCompanies = CURATED_COMPANIES.filter((c) => c.category === cat);
         expect(categoryCompanies.length).toBeGreaterThanOrEqual(3);
         for (const comp of categoryCompanies) {
-          expect(isValidHrEmail(comp.hrEmail)).toBe(true);
+          expect(comp.hrEmail).toBe("");
         }
       }
     });
@@ -947,6 +948,8 @@ Date,Description,Amount
       };
 
       expect(matchRecruiterReply(incoming, app, candidateEmail)).toBe(true);
+      expect(matchRecruiterReply({ ...incoming, from: "mailer-daemon@stripe.com" }, app, candidateEmail)).toBe(false);
+      expect(matchRecruiterReply({ ...incoming, inReplyTo: "<prefix-msg-stripe-12345@routine.local>" }, app, candidateEmail)).toBe(false);
     });
 
     it("matchRecruiterReply matches incoming emails by References header (array or string)", () => {
@@ -2142,3 +2145,24 @@ Paragraph four concludes the chapter with a cliffhanger that propels the story f
       expect(failedStep.isNovelCompleted).toBe(false);
     });
   });
+
+describe("job listing evidence", () => {
+  const site = "https://www.employer.org/careers";
+  it("requires an affirmative application instruction on the employer domain", () => {
+    expect(publishedApplicationEmail("Send your CV to team@employer.org.", site)).toBe("team@employer.org");
+    for (const text of ["Contact support@employer.org", "Do not send your CV to team@employer.org",
+      "Send your CV to hr@another.org", "Send your CV to a@employer.org. Send your CV to b@employer.org."]) {
+      expect(publishedApplicationEmail(text, site)).toBe("");
+    }
+  });
+  it("requires recent dated aggregator listings and allows undated employer board records", () => {
+    const job: RawLiveJob = { title: "Engineer", companyName: "Employer", location: "India",
+      externalId: "1", url: "https://employer.org/jobs/1", atsProvider: "REMOTIVE" };
+    const now = Date.UTC(2026, 11, 19);
+    expect(eligiblePosting(job, now)).toBe(false);
+    expect(eligiblePosting({ ...job, atsProvider: "GREENHOUSE" }, now)).toBe(true);
+    expect(eligiblePosting({ ...job, postedAt: new Date(now - 31 * 86400000) }, now)).toBe(false);
+    expect(eligiblePosting({ ...job, postedAt: new Date(now) }, now)).toBe(true);
+    expect(eligiblePosting({ ...job, postedAt: new Date(now + 86400000) }, now)).toBe(false);
+  });
+});

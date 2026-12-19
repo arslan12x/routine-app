@@ -1,6 +1,5 @@
 import { systemDb } from "@/lib/db";
 import {
-  isValidHrEmail,
   type CompanyCategory,
   type CandidateExperienceLevel,
 } from "@/lib/domain/jobs";
@@ -56,7 +55,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Razorpay",
     category: "STARTUP",
-    hrEmail: "careers@razorpay.com",
+    hrEmail: "",
     websiteUrl: "https://razorpay.com/jobs",
     location: "Bengaluru, India / Remote India",
     description: "Leading financial technology unicorn powering online payments and neo-banking for India.",
@@ -69,7 +68,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Hasura",
     category: "STARTUP",
-    hrEmail: "talent@hasura.io",
+    hrEmail: "",
     websiteUrl: "https://hasura.io/careers",
     location: "Bengaluru, India / Remote Worldwide",
     description: "Open source GraphQL and instant API engine for databases with active global remote team.",
@@ -82,7 +81,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Zepto",
     category: "STARTUP",
-    hrEmail: "careers@zeptonow.com",
+    hrEmail: "",
     websiteUrl: "https://zeptonow.com/careers",
     location: "Mumbai / Bengaluru, India",
     description: "India's fastest growing 10-minute quick commerce delivery unicorn with high-throughput architecture.",
@@ -95,7 +94,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "BrowserStack",
     category: "STARTUP",
-    hrEmail: "jobs@browserstack.com",
+    hrEmail: "",
     websiteUrl: "https://browserstack.com/careers",
     location: "Mumbai, India / Remote India",
     description: "Global cloud web and mobile testing platform used by over 50,000 engineering teams.",
@@ -108,7 +107,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "CRED",
     category: "STARTUP",
-    hrEmail: "careers@cred.club",
+    hrEmail: "",
     websiteUrl: "https://cred.club/careers",
     location: "Bengaluru, Karnataka, India",
     description: "High-trust community and credit card rewards ecosystem building high-scale fintech systems.",
@@ -121,7 +120,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "CortexFlow AI",
     category: "STARTUP",
-    hrEmail: "careers@cortexflow.ai",
+    hrEmail: "",
     websiteUrl: "https://cortexflow.ai",
     location: "San Francisco, CA / Remote India",
     description: "Series A AI orchestration and autonomous agent workflow platform hiring remote engineers in India.",
@@ -134,7 +133,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "HyperScale DB",
     category: "STARTUP",
-    hrEmail: "talent@hyperscaledb.io",
+    hrEmail: "",
     websiteUrl: "https://hyperscaledb.io",
     location: "Austin, TX / Remote India",
     description: "Seed-stage distributed in-memory cache and streaming database hiring remote Indian engineers.",
@@ -147,7 +146,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "PulseHealth Analytics",
     category: "STARTUP",
-    hrEmail: "hiring@pulsehealth.tech",
+    hrEmail: "",
     websiteUrl: "https://pulsehealth.tech",
     location: "Boston, MA / Remote India",
     description: "Next-gen predictive biometric intelligence and patient care platform with remote India hub.",
@@ -160,7 +159,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "FinPulse Labs",
     category: "STARTUP",
-    hrEmail: "recruiting@finpulse.co",
+    hrEmail: "",
     websiteUrl: "https://finpulse.co",
     location: "New York, NY / Remote India",
     description: "High-frequency cross-border payment rails and real-time ledger API hiring globally from India.",
@@ -175,7 +174,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Microsoft",
     category: "BIG_MNC",
-    hrEmail: "msft-talent-acquisition@microsoft.com",
+    hrEmail: "",
     websiteUrl: "https://careers.microsoft.com",
     location: "Bengaluru / Hyderabad, India / Redmond HQ",
     description: "Global cloud computing, software systems, and AI infrastructure with major R&D hubs in India.",
@@ -188,7 +187,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Oracle Cloud Infrastructure",
     category: "BIG_MNC",
-    hrEmail: "oci-engineering-hiring@oracle.com",
+    hrEmail: "",
     websiteUrl: "https://oracle.com/cloud",
     location: "Bengaluru / Hyderabad / Pune, India",
     description: "Enterprise scale cloud infrastructure, virtualization, and database engines with large India centers.",
@@ -201,7 +200,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Cisco Systems",
     category: "BIG_MNC",
-    hrEmail: "cisco-global-talent@cisco.com",
+    hrEmail: "",
     websiteUrl: "https://cisco.com",
     location: "Bengaluru, Karnataka, India",
     description: "Worldwide leader in enterprise networking, cybersecurity, and collaboration with flagship Bengaluru center.",
@@ -214,7 +213,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Amazon Web Services",
     category: "BIG_MNC",
-    hrEmail: "aws-tech-recruiting@amazon.com",
+    hrEmail: "",
     websiteUrl: "https://aws.amazon.com/careers",
     location: "Bengaluru / Hyderabad / Remote India",
     description: "Cloud computing pioneer providing over 200 fully featured services globally with extensive India teams.",
@@ -227,7 +226,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Salesforce",
     category: "BIG_MNC",
-    hrEmail: "salesforce-talent@salesforce.com",
+    hrEmail: "",
     websiteUrl: "https://salesforce.com/careers",
     location: "Hyderabad / Bengaluru / Remote India",
     description: "World leader in CRM and enterprise cloud software with massive engineering hubs across India.",
@@ -240,7 +239,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "IBM Enterprise",
     category: "BIG_MNC",
-    hrEmail: "ibm-engineering-jobs@ibm.com",
+    hrEmail: "",
     websiteUrl: "https://ibm.com/careers",
     location: "Bengaluru / Pune / Kochi, India",
     description: "Global hybrid cloud, quantum computing, and AI systems leader with deep R&D footprint across India.",
@@ -255,7 +254,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Stripe",
     category: "BIG_SHARKS",
-    hrEmail: "engineering-recruiting@stripe.com",
+    hrEmail: "",
     websiteUrl: "https://stripe.com/jobs",
     location: "Bengaluru, India / Remote India",
     description: "Financial infrastructure for the internet with an expanding India engineering office and remote teams.",
@@ -268,7 +267,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Uber",
     category: "BIG_SHARKS",
-    hrEmail: "tech-talent@uber.com",
+    hrEmail: "",
     websiteUrl: "https://uber.com/careers",
     location: "Bengaluru / Hyderabad Tech Centers, India",
     description: "Global mobility, real-time dispatch, and automated logistics networks with two flagship tech centers in India.",
@@ -281,7 +280,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Databricks",
     category: "BIG_SHARKS",
-    hrEmail: "databricks-careers@databricks.com",
+    hrEmail: "",
     websiteUrl: "https://databricks.com/company/careers",
     location: "Bengaluru, Karnataka, India",
     description: "Unified data intelligence platform and Apache Spark pioneer with a dedicated engineering center in Bengaluru.",
@@ -294,7 +293,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Airbnb",
     category: "BIG_SHARKS",
-    hrEmail: "engineering-careers@airbnb.com",
+    hrEmail: "",
     websiteUrl: "https://airbnb.com/careers",
     location: "Bengaluru, India / Remote India",
     description: "Global online travel and community experiences marketplace hiring remote engineers in India.",
@@ -307,7 +306,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Netflix",
     category: "BIG_SHARKS",
-    hrEmail: "tech-recruitment@netflix.com",
+    hrEmail: "",
     websiteUrl: "https://jobs.netflix.com",
     location: "Mumbai, India / Remote Worldwide / Relocation",
     description: "World-leading streaming entertainment service with Mumbai engineering teams and global relocation.",
@@ -320,7 +319,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Spotify",
     category: "BIG_SHARKS",
-    hrEmail: "spotify-tech-hiring@spotify.com",
+    hrEmail: "",
     websiteUrl: "https://lifeatspotify.com",
     location: "Mumbai, India / Remote India / Stockholm Relocation",
     description: "World's most popular audio streaming subscription service hiring in Mumbai and offering European relocation.",
@@ -335,7 +334,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Vercel",
     category: "ACTIVELY_HIRING",
-    hrEmail: "careers@vercel.com",
+    hrEmail: "",
     websiteUrl: "https://vercel.com/careers",
     location: "Remote Worldwide / Remote India",
     description: "Frontend cloud and Next.js ecosystem development platform actively hiring remote engineers in India.",
@@ -348,7 +347,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Supabase",
     category: "ACTIVELY_HIRING",
-    hrEmail: "hiring@supabase.com",
+    hrEmail: "",
     websiteUrl: "https://supabase.com/careers",
     location: "Remote Worldwide / Remote India",
     description: "Open source Firebase alternative built on PostgreSQL and Realtime, 100% remote-first hiring in India.",
@@ -361,7 +360,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Postman",
     category: "ACTIVELY_HIRING",
-    hrEmail: "talent-acquisition@postman.com",
+    hrEmail: "",
     websiteUrl: "https://postman.com/careers",
     location: "Bengaluru, India / Remote India",
     description: "Leading collaborative API development and testing ecosystem founded in India with large engineering team.",
@@ -374,7 +373,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Linear",
     category: "ACTIVELY_HIRING",
-    hrEmail: "jobs@linear.app",
+    hrEmail: "",
     websiteUrl: "https://linear.app/careers",
     location: "Remote Worldwide (Hires from India)",
     description: "High-performance issue tracking and modern product execution engine hiring exceptional remote talent.",
@@ -387,7 +386,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Cloudflare",
     category: "ACTIVELY_HIRING",
-    hrEmail: "recruiting@cloudflare.com",
+    hrEmail: "",
     websiteUrl: "https://cloudflare.com/careers",
     location: "Bengaluru, India / Remote India",
     description: "Global cloud security and network platform with an active engineering presence and remote options in India.",
@@ -400,7 +399,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Figma",
     category: "ACTIVELY_HIRING",
-    hrEmail: "careers@figma.com",
+    hrEmail: "",
     websiteUrl: "https://figma.com/careers",
     location: "Remote India / San Francisco Relocation",
     description: "Collaborative design and browser app engine hiring remote talent in India and offering US relocation.",
@@ -415,7 +414,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "EPAM Systems",
     category: "MID_MNC",
-    hrEmail: "talent-acquisition@epam.com",
+    hrEmail: "",
     websiteUrl: "https://epam.com",
     location: "Hyderabad / Pune / Bengaluru / Gurugram, India",
     description: "Digital engineering and product development services with massive delivery centers and remote options across India.",
@@ -428,7 +427,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Endava",
     category: "MID_MNC",
-    hrEmail: "recruitment@endava.com",
+    hrEmail: "",
     websiteUrl: "https://endava.com",
     location: "Pune, Maharashtra, India",
     description: "Next-generation enterprise software transformation and digital engineering with a key Pune development center.",
@@ -441,7 +440,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Globant",
     category: "MID_MNC",
-    hrEmail: "talent@globant.com",
+    hrEmail: "",
     websiteUrl: "https://globant.com/careers",
     location: "Pune / Bengaluru, India",
     description: "Digitally native technology company driving AI transformation with expanding India tech studios.",
@@ -454,7 +453,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Thoughtworks",
     category: "MID_MNC",
-    hrEmail: "careers@thoughtworks.com",
+    hrEmail: "",
     websiteUrl: "https://thoughtworks.com/careers",
     location: "Bengaluru / Pune / Hyderabad / Gurugram, India",
     description: "Pioneering technology consultancy creating bespoke digital products with long-standing India headquarters.",
@@ -467,7 +466,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Luxoft",
     category: "MID_MNC",
-    hrEmail: "luxoft-recruiting@luxoft.com",
+    hrEmail: "",
     websiteUrl: "https://luxoft.com/careers",
     location: "Bengaluru / Pune, India",
     description: "Digital strategy and engineering solutions across automotive and financial sectors with active India offices.",
@@ -480,7 +479,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Nagarro",
     category: "MID_MNC",
-    hrEmail: "careers@nagarro.com",
+    hrEmail: "",
     websiteUrl: "https://nagarro.com/careers",
     location: "Gurugram / Jaipur / Bengaluru, India",
     description: "Digital engineering leader specialized in fluid enterprise solutions with broad presence and remote flexibility across India.",
@@ -495,7 +494,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "GeekyAnts",
     category: "SMALL_SCALE",
-    hrEmail: "careers@geekyants.com",
+    hrEmail: "",
     websiteUrl: "https://geekyants.com/careers",
     location: "Bengaluru, India / Remote India",
     description: "Boutique product studio and open-source creators of gluestack-ui and NativeBase, based in Bengaluru.",
@@ -508,7 +507,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Thoughtbot",
     category: "SMALL_SCALE",
-    hrEmail: "careers@thoughtbot.com",
+    hrEmail: "",
     websiteUrl: "https://thoughtbot.com",
     location: "Remote Worldwide (Hires from India)",
     description: "Renowned boutique product design and agile software consultancy hiring global remote developers.",
@@ -521,7 +520,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Formidable Labs",
     category: "SMALL_SCALE",
-    hrEmail: "jobs@formidable.com",
+    hrEmail: "",
     websiteUrl: "https://formidable.com",
     location: "Remote Worldwide / Remote India",
     description: "Elite engineering agency specializing in React, Node, and Cloud native architecture with remote Indian consultants.",
@@ -534,7 +533,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Evil Martians",
     category: "SMALL_SCALE",
-    hrEmail: "surik@evilmartians.com",
+    hrEmail: "",
     websiteUrl: "https://evilmartians.com",
     location: "Remote Worldwide / Relocation (Hires from India)",
     description: "Top-tier product development consultancy and creators of open-source tools with remote teams in India.",
@@ -547,7 +546,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Axelerant",
     category: "SMALL_SCALE",
-    hrEmail: "careers@axelerant.com",
+    hrEmail: "",
     websiteUrl: "https://axelerant.com/careers",
     location: "Remote India (Bengaluru / Pune / Delhi)",
     description: "Fully remote digital experience agency built with a flexible distributed model across India.",
@@ -560,7 +559,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "BigBinary",
     category: "SMALL_SCALE",
-    hrEmail: "careers@bigbinary.com",
+    hrEmail: "",
     websiteUrl: "https://bigbinary.com/jobs",
     location: "Pune, India / Remote India",
     description: "Specialized Ruby on Rails and React consultancy known for engineering craftsmanship and remote culture in India.",
@@ -575,7 +574,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "GitLab",
     category: "FOREIGN",
-    hrEmail: "jobs@gitlab.com",
+    hrEmail: "",
     websiteUrl: "https://about.gitlab.com/jobs",
     location: "100% Remote Worldwide (Hires from India)",
     description: "All-remote DevSecOps platform hiring Indian engineers as full-time contractors/employees.",
@@ -588,7 +587,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Automattic",
     category: "FOREIGN",
-    hrEmail: "jobs@automattic.com",
+    hrEmail: "",
     websiteUrl: "https://automattic.com/work-with-us",
     location: "Distributed Worldwide (Hires from India)",
     description: "Distributed creator of WordPress.com and WooCommerce with dozens of remote engineers across India.",
@@ -601,7 +600,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Canonical",
     category: "FOREIGN",
-    hrEmail: "global-hiring@canonical.com",
+    hrEmail: "",
     websiteUrl: "https://canonical.com/careers",
     location: "Remote Worldwide / London Relocation",
     description: "The publisher of Ubuntu offering both remote roles in India and UK visa sponsorship for key systems roles.",
@@ -614,7 +613,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "DuckDuckGo",
     category: "FOREIGN",
-    hrEmail: "open-positions@duckduckgo.com",
+    hrEmail: "",
     websiteUrl: "https://duckduckgo.com/hiring",
     location: "100% Remote Worldwide (Hires from India)",
     description: "Privacy-first internet search engine and browser hiring remote engineers in India.",
@@ -627,7 +626,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Booking.com",
     category: "FOREIGN",
-    hrEmail: "jobs@booking.com",
+    hrEmail: "",
     websiteUrl: "https://careers.booking.com",
     location: "Amsterdam, Netherlands (Visa & Relocation for Indian Candidates)",
     description: "Global travel technology leader actively sponsoring visas and relocation for Indian software engineers to Amsterdam.",
@@ -640,7 +639,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Revolut",
     category: "FOREIGN",
-    hrEmail: "careers@revolut.com",
+    hrEmail: "",
     websiteUrl: "https://revolut.com/careers",
     location: "London, UK / Relocation & Visa Sponsorship",
     description: "Global financial superapp providing active visa sponsorship and relocation support for Indian engineering talent.",
@@ -653,7 +652,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Basecamp / 37signals",
     category: "FOREIGN",
-    hrEmail: "jobs@37signals.com",
+    hrEmail: "",
     websiteUrl: "https://37signals.com/jobs",
     location: "100% Remote Worldwide (Hires from India)",
     description: "Creators of Basecamp, HEY, and Ruby on Rails hiring globally including Indian engineers.",
@@ -666,7 +665,7 @@ export const CURATED_COMPANIES: CompanySeedData[] = [
   {
     name: "Buffer",
     category: "FOREIGN",
-    hrEmail: "hiring@buffer.com",
+    hrEmail: "",
     websiteUrl: "https://buffer.com/journey",
     location: "100% Remote Worldwide (Hires from India)",
     description: "Fully distributed, transparent company building social media publishing tools with remote team members in India.",
@@ -685,7 +684,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "VectorSynth AI",
       category: "STARTUP",
-      hrEmail: "careers@vectorsynth.ai",
+      hrEmail: "",
       websiteUrl: "https://vectorsynth.ai",
       location: "San Francisco, CA / Remote India",
       description: "Generative UI streaming compiler and real-time multimodal agent framework with remote India hub.",
@@ -698,7 +697,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "TraceZero Security",
       category: "STARTUP",
-      hrEmail: "talent@tracezero.sec",
+      hrEmail: "",
       websiteUrl: "https://tracezero.sec",
       location: "Bengaluru, India / Remote India",
       description: "eBPF zero-trust runtime observability and container protection with Bengaluru engineering team.",
@@ -711,7 +710,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "IBM Cloud Systems",
       category: "BIG_MNC",
-      hrEmail: "ibm-cloud-talent@ibm.com",
+      hrEmail: "",
       websiteUrl: "https://ibm.com/careers",
       location: "Bengaluru / Hyderabad, India",
       description: "Hybrid enterprise cloud computing and automated AI workflow infrastructure in India.",
@@ -724,7 +723,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "NVIDIA AI Platforms",
       category: "BIG_SHARKS",
-      hrEmail: "nvidia-careers@nvidia.com",
+      hrEmail: "",
       websiteUrl: "https://nvidia.com/careers",
       location: "Bengaluru / Pune, India / Santa Clara Relocation",
       description: "Accelerated computing, CUDA architecture, and frontier deep learning clusters with top India R&D labs.",
@@ -737,7 +736,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Linear",
       category: "ACTIVELY_HIRING",
-      hrEmail: "jobs@linear.app",
+      hrEmail: "",
       websiteUrl: "https://linear.app/careers",
       location: "Remote Worldwide / Remote India",
       description: "High-performance project management tool for world-class engineering teams hiring in India.",
@@ -750,7 +749,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Twilio",
       category: "MID_MNC",
-      hrEmail: "twilio-recruiting@twilio.com",
+      hrEmail: "",
       websiteUrl: "https://twilio.com/jobs",
       location: "Bengaluru, India / Remote India",
       description: "Global customer engagement platform and real-time communication APIs with large Bengaluru hub.",
@@ -763,7 +762,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Work & Co",
       category: "SMALL_SCALE",
-      hrEmail: "careers@work.co",
+      hrEmail: "",
       websiteUrl: "https://work.co",
       location: "Remote India / Brooklyn HQ (Relocation Available)",
       description: "Acclaimed digital product studio and elite engineering consultancy hiring remote Indian talent.",
@@ -776,7 +775,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Sourcegraph",
       category: "FOREIGN",
-      hrEmail: "hiring@sourcegraph.com",
+      hrEmail: "",
       websiteUrl: "https://sourcegraph.com/careers",
       location: "Remote Worldwide (Hires from India)",
       description: "Code intelligence, code search, and developer AI assistant platform hiring remote engineers in India.",
@@ -792,7 +791,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "ApexFlow Logistics",
       category: "STARTUP",
-      hrEmail: "jobs@apexflow.delivery",
+      hrEmail: "",
       websiteUrl: "https://apexflow.delivery",
       location: "Bengaluru, India / Remote India",
       description: "AI-routed cold-chain pharmaceutical freight and autonomous logistics headquartered in Bengaluru.",
@@ -805,7 +804,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "BioGraph Matrix",
       category: "STARTUP",
-      hrEmail: "hiring@biographmatrix.bio",
+      hrEmail: "",
       websiteUrl: "https://biographmatrix.bio",
       location: "Cambridge, MA / Remote India",
       description: "Computational protein folding simulator for drug discovery acceleration with remote India engineering.",
@@ -818,7 +817,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Dell Technologies",
       category: "BIG_MNC",
-      hrEmail: "dell-careers@dell.com",
+      hrEmail: "",
       websiteUrl: "https://jobs.dell.com",
       location: "Bengaluru / Hyderabad, India",
       description: "Enterprise IT infrastructure, edge computing, and hybrid cloud solutions with major India engineering.",
@@ -831,7 +830,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Netflix",
       category: "BIG_SHARKS",
-      hrEmail: "netflix-engineering-jobs@netflix.com",
+      hrEmail: "",
       websiteUrl: "https://jobs.netflix.com",
       location: "Mumbai, India / Remote Worldwide / Relocation",
       description: "World-leading streaming entertainment service and microservices pioneer with Mumbai teams.",
@@ -844,7 +843,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Resend",
       category: "ACTIVELY_HIRING",
-      hrEmail: "team@resend.com",
+      hrEmail: "",
       websiteUrl: "https://resend.com/careers",
       location: "Remote Worldwide (Hires from India)",
       description: "Developer-first email delivery platform and transactional communication APIs, 100% remote.",
@@ -857,7 +856,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "MongoDB",
       category: "MID_MNC",
-      hrEmail: "campus-hiring@mongodb.com",
+      hrEmail: "",
       websiteUrl: "https://mongodb.com/careers",
       location: "Bengaluru / Gurugram, India",
       description: "Modern developer data platform and distributed document database engine with dedicated India hubs.",
@@ -870,7 +869,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Giant Machines",
       category: "SMALL_SCALE",
-      hrEmail: "careers@giantmachines.com",
+      hrEmail: "",
       websiteUrl: "https://giantmachines.com",
       location: "Remote Worldwide / Remote India",
       description: "Boutique digital product studio and custom software consultancy hiring remote consultants in India.",
@@ -883,7 +882,7 @@ export const ROTATING_ALL_CATEGORY_BATCHES: CompanySeedData[][] = [
     {
       name: "Doist",
       category: "FOREIGN",
-      hrEmail: "jobs@doist.com",
+      hrEmail: "",
       websiteUrl: "https://doist.com/careers",
       location: "Distributed Worldwide (Hires from India)",
       description: "Creators of Todoist and Twist, fully remote async productivity pioneer with team members across India.",
@@ -910,7 +909,7 @@ export async function ensureCompanyDirectorySeeded(): Promise<number> {
   const existingSet = new Set(existingCompanies.map((c) => `${c.name}|${c.category}`));
 
   const toCreate = CURATED_COMPANIES.filter(
-    (item) => isValidHrEmail(item.hrEmail) && !existingSet.has(`${item.name}|${item.category}`)
+    (item) => !existingSet.has(`${item.name}|${item.category}`)
   ).map((item) => ({
     name: item.name,
     category: item.category,
@@ -980,7 +979,6 @@ export async function rotateAllHiringCompanies(): Promise<{ rotatedCount: number
   }> = [];
 
   for (const companyData of currentBatch) {
-    if (!isValidHrEmail(companyData.hrEmail)) continue;
     const existingId = existingMap.get(companyData.name);
     if (!existingId) {
       toCreate.push({

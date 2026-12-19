@@ -23,6 +23,14 @@
 | **Inngest Crons** | — | `api/inngest` | `inngest/client.ts`<br>`inngest/functions.ts` | Crons: `hourlyTaskReminderWorker`, `weeklyCoachReviewScheduler`, `jobFollowUpScheduler`, `jobBatchRotationScheduler`, `liveJobSyncWorker` |
 | **Prisma & DB** | — | — | `lib/db.ts` (`withUserDb`, `systemDb`, `adminDb`) | `prisma/schema.prisma`<br>`prisma/migrations/*` |
 
+## Job listing and email evidence
+- `server/services/email-inbox.ts` matches exact reply threads or a unique posting-backed sender. `lib/domain/email-config.ts` excludes bounce senders.
+- `server/services/live-job-fetchers.ts` checks employer boards and public feeds. `confirmsApplicationRecipient` re-reads the employer posting before manual or scheduled email.
+- `lib/domain/live-jobs.ts` exports `eligiblePosting` (30-day date window) and `publishedApplicationEmail` (one employer-domain application instruction). Aggregators provide portal links only.
+- `server/services/jobs.ts` refreshes pending records and withdraws missing roles from successfully read employer boards. `prisma/migrations/0026_job_listing_evidence/migration.sql` adds nullable `JobApplication.listingCheckedAt`. Pending rows without a check in the past 24 hours stay out of the queue.
+- `tests/job-posting-evidence.test.ts` checks empty feeds, posting removal, recipient changes and disconnected or rejecting mailboxes.
+- `server/services/email-transport.ts` requires SMTP acceptance. A missing sender, rejected recipient, or failed send leaves application progress unchanged.
+
 ## Dashboard performance
 - Entry and assets: `app/page.tsx` redirects to Tasks, `proxy.ts` handles early sign-in redirects, and `app/layout.tsx` mounts `components/Providers.tsx`, which registers `public/sw.js` in production.
 - `tests/domain.test.ts` checks daily streak parity with the full history across schedule changes and archival.

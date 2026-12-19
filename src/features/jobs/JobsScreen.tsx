@@ -154,7 +154,7 @@ export default function JobsScreen() {
 
   // Parent Location & Eligibility Filter
   const [locationFilter, setLocationFilter] = useState<LocationEligibilityFilter>("ALL_INDIA_ELIGIBLE");
-  const [lastLiveSyncAt, setLastLiveSyncAt] = useState<Date | null>(new Date());
+  const [lastLiveSyncAt, setLastLiveSyncAt] = useState<Date | null>(null);
 
   // ATS Match & Shortlist Predictor States
   const [atsSort, setAtsSort] = useState<"INDIA_PRIORITY" | "HIGHEST_ATS" | "NEWEST">("INDIA_PRIORITY");
@@ -172,7 +172,6 @@ export default function JobsScreen() {
     "SMALL_SCALE",
     "FOREIGN",
   ]);
-  const [globalAutoSend, setGlobalAutoSend] = useState(false);
   const [queueing, setQueueing] = useState(false);
 
   // Direct Email (SMTP + IMAP) & Modals
@@ -325,7 +324,7 @@ export default function JobsScreen() {
     try {
       const res = await fetch("/api/jobs/email-config", { method: "DELETE" });
       if (res.ok) {
-        toast.success("Email disconnected. Reverted to Mock mode.");
+        toast.success("Sender disconnected.");
         setShowEmailModal(false);
         await loadEmailConfig();
       } else {
@@ -499,7 +498,7 @@ export default function JobsScreen() {
       });
       if (res.ok) {
         setLastLiveSyncAt(new Date());
-        toast.success("Live job boards synced! Refreshed active India-priority opportunities.");
+        toast.success("Job feed check finished.");
         await loadApplications(loc || locationFilter);
       } else {
         const err = await res.json();
@@ -647,14 +646,9 @@ export default function JobsScreen() {
       });
 
       if (res.ok) {
-        const resData = await res.json().catch(() => ({}));
         setSelectedAppForEmail(null);
         await loadApplications();
-        if (resData.provider === "DIRECT_SMTP") {
-          toast.success(`Application dispatched directly from ${resData.fromEmail || candidateEmail} to recruiter!`);
-        } else {
-          toast.info("Application marked as applied and moved to Follow-Up 1! (Simulated MOCK mode — connect email to send live)");
-        }
+        toast.success("SMTP accepted the message for the recruiter address.");
       } else {
         const err = await res.json();
         toast.error(err.error?.message || "Failed to dispatch email");
@@ -838,7 +832,7 @@ export default function JobsScreen() {
               4-Stage Follow-Up Shifter
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              ⚡ 2-Day Auto-Rotation
+              Feeds checked every 6 hours
             </span>
             <span
               className={cn(
@@ -873,19 +867,6 @@ export default function JobsScreen() {
             <span>Check Inbox</span>
           </Button>
 
-          <button
-            type="button"
-            onClick={() => setGlobalAutoSend(!globalAutoSend)}
-            className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
-              globalAutoSend
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shadow-sm"
-                : "bg-soft text-muted hover:text-fg border-border"
-            }`}
-          >
-            <Zap size={14} className={globalAutoSend ? "text-emerald-500" : "text-muted"} />
-            <span>{globalAutoSend ? "Mode: Auto-Send" : "Mode: Review & Approve"}</span>
-          </button>
-
           <div className="flex flex-col items-end gap-1">
             <Button
               disabled={queueing}
@@ -916,7 +897,7 @@ export default function JobsScreen() {
             {emailConfig.connected && resume ? (
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold">✓ Ready for Live Direct Dispatch</span>
             ) : resume ? (
-              <span className="text-amber-600 dark:text-amber-400 font-semibold">Mock Mode (Connect Email for Live Dispatch)</span>
+              <span className="text-amber-600 dark:text-amber-400 font-semibold">Connect a mailbox to send</span>
             ) : (
               <span className="text-amber-600 dark:text-amber-400 font-semibold">Resume Required Before Dispatch</span>
             )}
@@ -952,15 +933,15 @@ export default function JobsScreen() {
                     </span>
                   ) : (
                     <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300">
-                      Mock Mode
+                      Disconnected
                     </span>
                   )}
                 </div>
                 <div
                   className="font-semibold text-xs sm:text-sm truncate text-fg mt-0.5"
-                  title={emailConfig.connected ? emailConfig.email : "Not Connected — Mock Mode"}
+                  title={emailConfig.connected ? emailConfig.email : "Mailbox disconnected"}
                 >
-                  {emailConfig.connected ? emailConfig.email : "Not Connected — Mock Mode"}
+                  {emailConfig.connected ? emailConfig.email : "Mailbox disconnected"}
                 </div>
               </div>
             </div>
@@ -1059,7 +1040,7 @@ export default function JobsScreen() {
               <span>Location & India Eligibility (Parent Filter)</span>
             </div>
             <span className="text-[11px] font-medium text-muted">
-              {locationFilter === "ALL_INDIA_ELIGIBLE" && "Showing all companies with verified hiring paths for Indian talent"}
+              {locationFilter === "ALL_INDIA_ELIGIBLE" && "Roles with reported India, remote, or relocation eligibility"}
               {locationFilter === "INDIA_ONLY" && "Showing companies with physical offices and engineering hubs in India"}
               {locationFilter === "REMOTE_INDIA" && "Showing companies offering remote positions open to engineers based in India"}
               {locationFilter === "RELOCATION" && "Showing international companies offering relocation support & visa sponsorship"}
@@ -1096,7 +1077,7 @@ export default function JobsScreen() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
               <Filter size={14} />
-              <span>Target Company Channels (7 Sub-Filters · ⚡ 2-Day Refresh for All)</span>
+              <span>Company categories</span>
             </div>
             <div className="flex items-center gap-3 text-xs text-muted">
               <span>{selectedCategories.length} of 7 active</span>
@@ -1443,7 +1424,7 @@ export default function JobsScreen() {
                       {/* Green LIVE Pulse Badge */}
                       <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shadow-xs">
                         <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>LIVE</span>
+                        <span>{isToApply ? "Seen in feed" : "Application history"}</span>
                         {app.postedAt && (
                           <>
                             <span className="text-emerald-500/40">·</span>
@@ -1575,7 +1556,7 @@ export default function JobsScreen() {
                   {/* Recruiter Email Address */}
                   <div className="flex items-center gap-2 rounded-lg bg-soft/60 px-2.5 py-1.5 text-xs text-muted border border-border/50">
                     <Mail size={13} className="text-brand shrink-0" />
-                    <span className="font-mono text-[11px] truncate">{app.hrEmail}</span>
+                    <span className="font-mono text-[11px] truncate">{app.hrEmail || "No published application email"}</span>
                   </div>
 
                   {/* Description */}
@@ -1605,6 +1586,7 @@ export default function JobsScreen() {
                     <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted select-none hover:text-fg transition-colors">
                       <input
                         type="checkbox"
+                        disabled={!app.hrEmail}
                         checked={app.autoSend}
                         onChange={() => handleToggleAutoSend(app)}
                         className="rounded border-border accent-brand size-3.5"
@@ -1613,7 +1595,7 @@ export default function JobsScreen() {
                     </label>
 
                     <div className="flex items-center gap-1.5">
-                      {!isReplied && !isClosed && (
+                      {app.hrEmail && !isReplied && !isClosed && (
                         <Button
                           variant="outline"
                           onClick={() => handleOpenEmailDrawer(app)}
@@ -1691,6 +1673,7 @@ export default function JobsScreen() {
                         </div>
                       ) : (
                         <Button
+                          disabled={!app.hrEmail}
                           onClick={() => handleOpenEmailDrawer(app)}
                           className="w-full inline-flex items-center justify-center gap-1.5 h-8.5 text-xs px-3 bg-brand text-brandfg hover:bg-brand/90 font-semibold shadow-xs"
                         >
@@ -2580,13 +2563,13 @@ export default function JobsScreen() {
                     <div className="flex items-center gap-2 min-w-0">
                       <AlertCircle size={16} className="text-amber-500 shrink-0" />
                       <div className="min-w-0">
-                        <span className="font-semibold block">MOCK MODE (connect your email to send live)</span>
+                        <span className="font-semibold block">Connect your mailbox to send</span>
                         <span className="text-[11px] text-muted block leading-snug">
                           Connect your real email account (Gmail, Outlook, Zoho) via the readiness bar to dispatch live emails.
                         </span>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold">MOCK</span>
+                    <span className="shrink-0 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold">Offline</span>
                   </div>
                 )}
 

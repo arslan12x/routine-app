@@ -540,6 +540,7 @@ model JobApplication {
   atsBreakdownJson String? @db.Text
   externalJobId String?
   postedAt      DateTime?
+  listingCheckedAt DateTime?
   isLiveVerified Boolean  @default(true)
   hrEmail       String
   stage         String    @default("TO_APPLY") // TO_APPLY, WAITING_FU1, FOLLOW_UP_1, WAITING_FU2, FOLLOW_UP_2, WAITING_FU3, FOLLOW_UP_3, REPLIED, CLOSED

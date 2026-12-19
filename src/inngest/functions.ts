@@ -204,8 +204,10 @@ export const liveJobsContinuousSync = inngest.createFunction(
   },
   async ({ step }) => {
     // 1. Fetch fresh live active jobs across ATS sources (Greenhouse, Lever, Ashby, Remotive, Arbeitnow)
-    const liveJobs = await step.run("fetch-all-live-jobs", async () => {
-      return fetchAllActiveLiveJobs();
+    const { liveJobs, checkedBoards } = await step.run("fetch-live-job-snapshot", async () => {
+      const checkedBoards: string[] = [];
+      const liveJobs = await fetchAllActiveLiveJobs({ checkedBoards });
+      return { liveJobs, checkedBoards };
     });
 
     // 2. Find active job candidates who have applications or candidate profiles
@@ -230,7 +232,7 @@ export const liveJobsContinuousSync = inngest.createFunction(
     for (const userId of candidateUserIds) {
       await step.run(`sync-live-jobs-${userId}`, async () => {
         try {
-          await syncLiveJobsForCandidate(userId, liveJobs);
+          await syncLiveJobsForCandidate(userId, liveJobs, { checkedBoards });
           return { success: true };
         } catch (err) {
           console.warn(`[Inngest] Live job sync failed for candidate ${userId}:`, err);

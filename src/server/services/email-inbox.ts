@@ -122,6 +122,11 @@ export async function syncRecruiterRepliesForUser(
       if (seqList.length > 0) {
         // Query headers and envelope for each message
         const remainingApps = [...activeApplications];
+        const recipientCounts = new Map<string, number>();
+        for (const app of activeApplications) {
+          const email = app.hrEmail.toLowerCase();
+          recipientCounts.set(email, (recipientCounts.get(email) ?? 0) + 1);
+        }
 
         for await (const message of client.fetch(seqList.join(","), {
           envelope: true,
@@ -157,11 +162,12 @@ export async function syncRecruiterRepliesForUser(
           // Compare against all active applications
           for (let i = remainingApps.length - 1; i >= 0; i--) {
             const app = remainingApps[i];
+            if (app.appliedAt && message.envelope.date && message.envelope.date < app.appliedAt) continue;
             const isMatch = matchRecruiterReply(
               incomingHeader,
               {
                 id: app.id,
-                hrEmail: app.hrEmail,
+                hrEmail: app.listingCheckedAt && recipientCounts.get(app.hrEmail.toLowerCase()) === 1 ? app.hrEmail : "",
                 emailThreadId: app.emailThreadId,
                 jobTitle: app.jobTitle,
                 companyName: app.company.name,

@@ -1,3 +1,4 @@
+import { isValidEmailAddress } from "./email-config";
 import { inferExperienceLevelFromTitle, type CandidateExperienceLevel } from "./jobs";
 
 export interface RawLiveJob {
@@ -13,6 +14,30 @@ export interface RawLiveJob {
   jobDescription?: string | null;
   category?: string;
   hrEmail?: string;
+}
+
+/** Only a direct application instruction naming a mailbox on the employer's domain qualifies. */
+export function publishedApplicationEmail(description: string | null | undefined, website: string): string {
+  if (!description) return "";
+  const host = new URL(website).hostname.toLowerCase().replace(/^www\./, "");
+  const instruction = /\b(?:apply (?:by email (?:to|at)|via email (?:to|at))|(?:send|email|submit) (?:your |a )?(?:resume|résumé|cv|application) to)\s*:?\s*([\w.+-]+@[\w.-]+\.[a-z]{2,})/gi;
+  const matches = new Set<string>();
+  for (const match of description.matchAll(instruction)) {
+    const before = description.slice(0, match.index).split(/[.!?\n]/).pop() ?? "";
+    if (/\b(?:not|never|avoid|cannot|don.t)\b/i.test(before)) return "";
+    matches.add(match[1].toLowerCase());
+  }
+  if (matches.size !== 1) return "";
+  const [email] = matches;
+  const domain = email.split("@")[1];
+  return isValidEmailAddress(email) && (domain === host || domain.endsWith(`.${host}`)) ? email : "";
+}
+
+export function eligiblePosting(job: RawLiveJob, now = Date.now()): boolean {
+  if (!/^https:\/\/[^/]+\/.+/i.test(job.url)) return false;
+  if (!job.postedAt) return ["GREENHOUSE", "LEVER", "ASHBY"].includes(job.atsProvider);
+  const age = now - job.postedAt.getTime();
+  return age >= 0 && age <= 30 * 86400000;
 }
 
 export interface NormalizedLiveJob {
@@ -100,7 +125,7 @@ export function isEngineeringRole(title: string): boolean {
 
 const INDIA_CITIES_REGEX = /\b(india|bengaluru|bangalore|pune|hyderabad|mumbai|gurugram|gurgaon|noida|delhi|new\s*delhi|chennai|kolkata|ahmedabad|jaipur|kochi|indore|chandigarh|coimbatore)\b/i;
 
-const REMOTE_INDIA_REGEX = /\b(remote\s*[-–—:]*\s*india|india\s*[-–—:]*\s*remote|worldwide|global\s*remote|work\s*from\s*anywhere|anywhere|remote\s*[-–—:]*\s*worldwide|remote\s*\(worldwide\)|apac\s*remote|remote\s*[-–—:]*\s*apac|remote\s*\(apac\)|anywhere\s*in\s*the\s*world)\b/i;
+const REMOTE_INDIA_REGEX = /\b(remote\s*[-–—:]*\s*india|india\s*[-–—:]*\s*remote|worldwide|global\s*remote|remote[,\s-]+global\b|work\s*from\s*anywhere|anywhere|remote\s*[-–—:]*\s*worldwide|remote\s*\(worldwide\)|apac\s*remote|remote\s*[-–—:]*\s*apac|remote\s*\(apac\)|anywhere\s*in\s*the\s*world)\b/i;
 
 const RELOCATION_REGEX = /\b(visa\s*sponsorship|relocation|visa\s*sponsored|relocation\s*assistance|relocate|offers\s*relocation)\b/i;
 

@@ -93,3 +93,7 @@ The regular Vercel build applies the migration using `prisma migrate deploy`. Be
 The migration does not modify the Prisma schema. If deploying outside the standard Vercel build, run `npx prisma migrate deploy` against the intended database with `DIRECT_URL`. Never reset a database to apply this migration.
 
 After deployment, verify `npx prisma migrate status` reports the migration as applied, then smoke-test with two accounts: create a task and progress entry for account A, confirm account B cannot see them, and confirm B cannot change or delete A's task. Also verify each account can still create/update its own tasks, progress, and settings. If any scoped query fails with a permission error, check the `DATABASE_URL` role's ability to `SET LOCAL ROLE authenticated`; do not work around the error by routing member operations through `systemDb`.
+
+## Job listing verification
+
+Deploy migration `0026_job_listing_evidence` with the app release. Existing pending jobs start without a feed check and become visible again when rediscovered. Run a Jobs refresh or allow the six-hour Inngest sync to populate the queue. Direct email requires a connected SMTP sender.

@@ -18,14 +18,8 @@ import {
 } from "@/lib/domain/jobs";
 import { generateJobEmailDraft, type EmailDraft } from "@/server/ai/jobs";
 import { sendDirectEmail } from "@/server/services/email-transport";
-import { fetchAllActiveLiveJobs } from "@/server/services/live-job-fetchers";
-import { scoreLiveJobPriority, type NormalizedLiveJob } from "@/lib/domain/live-jobs";
-import {
-  CURATED_COMPANIES,
-  ensureCompanyDirectorySeeded,
-  rotateAllHiringCompanies,
-  getRoleForExperience,
-} from "@/server/services/job-scraper";
+import { confirmsApplicationRecipient, fetchAllActiveLiveJobs } from "@/server/services/live-job-fetchers";
+import { classifyJobLocation, scoreLiveJobPriority, type NormalizedLiveJob } from "@/lib/domain/live-jobs";
 import { COMPANY_CATEGORIES } from "@/lib/domain/jobs";
 import { calculateAtsMatch, extractTaxonomySkills } from "@/lib/domain/ats-matcher";
 
@@ -212,12 +206,15 @@ export async function saveCandidateEmail(userId: string, email: string): Promise
   return profile.email;
 }
 
+const recentlyChecked = () => ({ gte: new Date(Date.now() - 24 * 60 * 60 * 1000) });
+
 export async function syncLiveJobsForCandidate(
   userId: string,
   liveJobs: NormalizedLiveJob[],
   options?: {
     categories?: CompanyCategory[];
     limit?: number;
+    checkedBoards?: string[];
     experienceLevel?: CandidateExperienceLevel;
     locationFilter?: LocationEligibilityFilter;
   }
@@ -226,6 +223,8 @@ export async function syncLiveJobsForCandidate(
   const categories = options?.categories;
   const locationFilter = options?.locationFilter ?? "ALL_INDIA_ELIGIBLE";
 
+  const candidateProfile = await getCandidateProfile(userId);
+  const checkedAt = new Date();
   return withUserDb(userId, async (tx) => {
     // 1. Ensure all companies referenced in live jobs exist in database
     const companyNames = Array.from(new Set(liveJobs.map((j) => j.companyName)));
@@ -241,7 +240,7 @@ export async function syncLiveJobsForCandidate(
           data: {
             name: job.companyName,
             category: job.companyCategory,
-            hrEmail: job.hrEmail,
+            hrEmail: "",
             websiteUrl: job.jobUrl,
             location: job.jobLocation,
             hiresFromIndia: true,
@@ -255,74 +254,30 @@ export async function syncLiveJobsForCandidate(
       }
     }
 
-    // 2. Auto-Expire Closed Jobs:
-    // If an unapplied TO_APPLY job (isLiveVerified: true, appliedAt: null)
-    // is no longer present in the latest live feed for that company, remove it!
-    const unappliedApps = await tx.jobApplication.findMany({
-      where: {
-        userId,
-        stage: "TO_APPLY",
-        appliedAt: null,
-        isLiveVerified: true,
-      },
-      include: { company: true },
+    const seen = new Set(liveJobs.map(job => job.externalJobId));
+    const pending = await tx.jobApplication.findMany({
+      where: { userId, stage: "TO_APPLY", appliedAt: null },
+      select: { id: true, externalJobId: true },
     });
-
-    const liveJobKeySet = new Set(
-      liveJobs.map((j) => `${j.companyName.toLowerCase()}|${j.title.toLowerCase()}`)
-    );
-    const checkedCompanySet = new Set(liveJobs.map((j) => j.companyName.toLowerCase()));
-
-    const toDeleteIds: string[] = [];
-    for (const app of unappliedApps) {
-      if (checkedCompanySet.has(app.company.name.toLowerCase())) {
-        const appKey = `${app.company.name.toLowerCase()}|${app.jobTitle.toLowerCase()}`;
-        if (!liveJobKeySet.has(appKey)) {
-          toDeleteIds.push(app.id);
-        }
-      }
-    }
-
-    if (toDeleteIds.length > 0) {
-      await tx.jobApplication.deleteMany({
-        where: { id: { in: toDeleteIds } },
+    const withdrawn = pending.filter(app => app.externalJobId && !seen.has(app.externalJobId)
+      && options?.checkedBoards?.some(prefix => app.externalJobId!.startsWith(prefix)));
+    if (withdrawn.length) {
+      await tx.jobApplication.updateMany({
+        where: { userId, id: { in: withdrawn.map(app => app.id) }, stage: "TO_APPLY", appliedAt: null },
+        data: { listingCheckedAt: null, isLiveVerified: false, hrEmail: "" },
       });
     }
 
     // 3. User's resume & profile for ATS shortlist scoring
     const resume = await tx.userResume.findUnique({ where: { userId } });
-    const candidateProfile = await getCandidateProfile(userId);
     const resumeSkills = (resume?.skillsJson as string[]) || [];
 
     // 4. User's existing applications (prevent re-queuing already applied/active roles)
     const userExistingApps = await tx.jobApplication.findMany({
       where: { userId },
-      select: { id: true, companyId: true, jobTitle: true, jobDescription: true, atsMatchScore: true },
+      select: { id: true, companyId: true, jobTitle: true, jobDescription: true, atsMatchScore: true, stage: true, appliedAt: true },
     });
-    const appliedSet = new Set(userExistingApps.map((a) => `${a.companyId}|${a.jobTitle}`));
-
-    // If candidate has a resume, backfill any active TO_APPLY apps that are missing ATS scores
-    if (resume) {
-      for (const existingApp of userExistingApps) {
-        if (existingApp.atsMatchScore === null) {
-          const ats = calculateAtsMatch(
-            resume.parsedText,
-            resumeSkills,
-            existingApp.jobTitle,
-            existingApp.jobDescription,
-            candidateProfile.experienceLevel
-          );
-          await tx.jobApplication.update({
-            where: { id: existingApp.id },
-            data: {
-              atsMatchScore: ats.score,
-              atsBreakdownJson: JSON.stringify(ats),
-            },
-          });
-        }
-      }
-    }
-
+    const existingByKey = new Map(userExistingApps.map(a => [`${a.companyId}|${a.jobTitle}`, a]));
     // 5. Filter live jobs by category, locationFilter, and limit
     const newApplicationsData: Array<{
       userId: string;
@@ -336,13 +291,13 @@ export async function syncLiveJobsForCandidate(
       externalJobId: string | null;
       postedAt: Date | null;
       isLiveVerified: boolean;
+      listingCheckedAt: Date;
       hrEmail: string;
       stage: string;
     }> = [];
 
+    const refreshedKeys = new Set<string>();
     for (const liveJob of liveJobs) {
-      if (newApplicationsData.length >= limit) break;
-
       // Category check
       if (categories && categories.length > 0 && !categories.includes(liveJob.companyCategory as CompanyCategory)) {
         continue;
@@ -357,22 +312,24 @@ export async function syncLiveJobsForCandidate(
       if (!comp) continue;
 
       const appKey = `${comp.id}|${liveJob.title}`;
-      if (!appliedSet.has(appKey)) {
-        let atsScore: number | null = null;
-        let atsBreakdown: string | null = null;
-
-        if (resume) {
-          const match = calculateAtsMatch(
-            resume.parsedText,
-            resumeSkills,
-            liveJob.title,
-            liveJob.jobDescription,
-            candidateProfile.experienceLevel
-          );
-          atsScore = match.score;
-          atsBreakdown = JSON.stringify(match);
-        }
-
+      if (refreshedKeys.has(appKey)) continue;
+      refreshedKeys.add(appKey);
+      const existing = existingByKey.get(appKey);
+      if (existing && (existing.stage !== "TO_APPLY" || existing.appliedAt)) continue;
+      if (!existing && newApplicationsData.length >= limit) continue;
+      const match = resume ? calculateAtsMatch(resume.parsedText, resumeSkills, liveJob.title,
+        liveJob.jobDescription, candidateProfile.experienceLevel) : null;
+      const atsScore = match?.score ?? null;
+      const atsBreakdown = match ? JSON.stringify(match) : null;
+      if (existing) {
+        await tx.jobApplication.updateMany({
+          where: { id: existing.id, userId, stage: "TO_APPLY", appliedAt: null },
+          data: { listingCheckedAt: checkedAt, isLiveVerified: true, hrEmail: liveJob.hrEmail,
+            externalJobId: liveJob.externalJobId, jobUrl: liveJob.jobUrl, jobLocation: liveJob.jobLocation,
+            jobDescription: liveJob.jobDescription, postedAt: liveJob.postedAt,
+            atsMatchScore: atsScore, atsBreakdownJson: atsBreakdown },
+        });
+      } else {
         newApplicationsData.push({
           userId,
           companyId: comp.id,
@@ -385,10 +342,10 @@ export async function syncLiveJobsForCandidate(
           externalJobId: liveJob.externalJobId,
           postedAt: liveJob.postedAt ? new Date(liveJob.postedAt) : null,
           isLiveVerified: true,
-          hrEmail: liveJob.hrEmail || comp.hrEmail,
+          listingCheckedAt: checkedAt,
+          hrEmail: liveJob.hrEmail,
           stage: "TO_APPLY",
         });
-        appliedSet.add(appKey);
       }
     }
 
@@ -400,7 +357,7 @@ export async function syncLiveJobsForCandidate(
     }
 
     return tx.jobApplication.findMany({
-      where: { userId, stage: "TO_APPLY" },
+      where: { userId, stage: "TO_APPLY", listingCheckedAt: recentlyChecked() },
       include: { company: true },
       orderBy: [{ postedAt: "desc" }, { createdAt: "desc" }],
     });
@@ -411,15 +368,15 @@ export async function syncLiveJobsForCandidate(
  * Re-scores all active TO_APPLY job applications against candidate's current resume.
  */
 export async function recalculateUserAtsScores(userId: string): Promise<number> {
+  const candidateProfile = await getCandidateProfile(userId);
   return withUserDb(userId, async (tx) => {
     const resume = await tx.userResume.findUnique({ where: { userId } });
     if (!resume) return 0;
 
-    const candidateProfile = await getCandidateProfile(userId);
     const resumeSkills = (resume.skillsJson as string[]) || [];
 
     const toApplyApps = await tx.jobApplication.findMany({
-      where: { userId, stage: "TO_APPLY" },
+      where: { userId, stage: "TO_APPLY", listingCheckedAt: recentlyChecked() },
     });
 
     for (const app of toApplyApps) {
@@ -450,20 +407,19 @@ export async function queueApplications(
   experienceLevel?: CandidateExperienceLevel,
   locationFilter: LocationEligibilityFilter = "ALL_INDIA_ELIGIBLE"
 ) {
-  await ensureCompanyDirectorySeeded().catch((err) =>
-    console.warn("[Job Engine] ensureCompanyDirectorySeeded notice", err)
-  );
-
   const candidate = await getCandidateProfile(userId);
   const expLevel = experienceLevel || candidate.experienceLevel || "FRESHER";
 
   // Fetch real-time active jobs
+  const checkedBoards: string[] = [];
   const liveJobs = await fetchAllActiveLiveJobs({
+    checkedBoards,
     categories,
     experienceLevel: expLevel,
   });
 
   return syncLiveJobsForCandidate(userId, liveJobs, {
+    checkedBoards,
     categories,
     limit,
     experienceLevel: expLevel,
@@ -478,7 +434,7 @@ export async function backfillApplications(
 ) {
   const currentToApply = await withUserDb(userId, (tx) =>
     tx.jobApplication.count({
-      where: { userId, stage: "TO_APPLY" },
+      where: { userId, stage: "TO_APPLY", listingCheckedAt: recentlyChecked() },
     })
   );
 
@@ -496,15 +452,6 @@ export async function refreshAndRotateHiringBatch(
   experienceLevel?: CandidateExperienceLevel,
   locationFilter?: LocationEligibilityFilter
 ) {
-  // 1. Rotate hiring listings across all 7 categories (outside transaction)
-  await rotateAllHiringCompanies().catch((err) =>
-    console.warn("[Job Engine] rotateAllHiringCompanies notice", err)
-  );
-
-  await ensureCompanyDirectorySeeded().catch((err) =>
-    console.warn("[Job Engine] ensureCompanyDirectorySeeded notice", err)
-  );
-
   // 2. Advance previously applied TO_APPLY companies to FOLLOW_UP_1 (Day 4 window)
   const now = new Date();
   const nextActionAt = new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000);
@@ -561,6 +508,7 @@ export async function listUserApplications(
     const allApps = await tx.jobApplication.findMany({
       where: {
         userId,
+        OR: [{ stage: { not: "TO_APPLY" } }, { listingCheckedAt: recentlyChecked() }],
         stage: filters?.stage ? filters.stage : undefined,
         company: filters?.categories && filters.categories.length > 0 ? { category: { in: filters.categories } } : undefined,
       },
@@ -572,7 +520,11 @@ export async function listUserApplications(
 
     // 3. Filter by Location & Eligibility Parent Filter
     const locFilter = filters?.locationFilter || "ALL_INDIA_ELIGIBLE";
-    const filteredApps = allApps.filter((a) => matchesLocationFilter(a.company, locFilter));
+    const filteredApps = allApps.map(app => {
+      if (!app.jobLocation) return app;
+      const { isIndiaBased, offersRemoteIndia, offersRelocation } = classifyJobLocation(app.jobLocation, app.jobTitle);
+      return { ...app, company: { ...app.company, isIndiaBased, offersRemoteIndia, offersRelocation } };
+    }).filter(app => matchesLocationFilter(app.company, locFilter));
 
     // Sort India jobs to the top on priority by default
     filteredApps.sort((a, b) => {
@@ -618,7 +570,7 @@ export async function listUserApplications(
     ).length;
 
     return {
-      applications: filteredApps,
+      applications: filteredApps.map(app => ({ ...app, hrEmail: app.listingCheckedAt ? app.hrEmail : "" })),
       counts: {
         toApply: toApplyCount,
         followUp1: fu1Count,
@@ -630,6 +582,14 @@ export async function listUserApplications(
       },
     };
   });
+}
+
+async function requirePublishedRecipient(app: {
+  company: { name: string }; externalJobId: string | null; jobUrl: string | null; hrEmail: string;
+}) {
+  if (!await confirmsApplicationRecipient(app.company.name, app.externalJobId, app.jobUrl, app.hrEmail)) {
+    throw new ApiError(409, "CONTACT_UNCONFIRMED", "The employer posting could not confirm this application email. Use the job portal.");
+  }
 }
 
 export async function getJobEmailDraftForApp(
@@ -647,6 +607,9 @@ export async function getJobEmailDraftForApp(
     throw new ApiError(404, "NOT_FOUND", "Application not found");
   }
 
+  if (!application.listingCheckedAt || !application.hrEmail) {
+    throw new ApiError(409, "CONTACT_UNCONFIRMED", "No published application email is available. Use the job portal.");
+  }
   const resume = await getUserResume(user.id);
   const candidate = await getCandidateProfile(user.id);
   const candidateName = user.displayName || user.name || "Software Engineer";
@@ -717,6 +680,9 @@ export async function applyToJob(
     throw new ApiError(404, "NOT_FOUND", "Application not found");
   }
 
+  if (application.appliedAt || application.stage !== "TO_APPLY") throw new ApiError(409, "ALREADY_APPLIED", "This application is no longer awaiting submission.");
+  await requirePublishedRecipient(application);
+
   // Generate email if not provided
   const emailDraft = customSubject && customBody
     ? { subject: customSubject, body: customBody, stage: "APPLY" }
@@ -724,7 +690,7 @@ export async function applyToJob(
 
   const resumeFileName = resume.fileUrl ? resume.fileUrl.split("/").pop() || "Resume.pdf" : "Resume.pdf";
 
-  // Dispatch email directly via user's SMTP credentials (or fallback to MOCK mode)
+  // Dispatch through the connected sender mailbox.
   const dispatchResult = await sendDirectEmail({
     userId: user.id,
     to: application.hrEmail,
@@ -824,6 +790,9 @@ export async function sendJobFollowUp(
     throw new ApiError(400, "NOT_APPLIED", "Application must be in applied state first");
   }
 
+  if (application.stage !== targetStage && application.stage !== `WAITING_FU${targetStage.slice(-1)}`) {
+    throw new ApiError(409, "STAGE_CHANGED", "Refresh the application to see its current follow-up stage.");
+  }
   const now = new Date();
 
   // Enforce Time-Lock: check if enough days have passed for this specific company!
@@ -839,6 +808,8 @@ export async function sendJobFollowUp(
       ).toLocaleDateString()} to follow up.`
     );
   }
+
+  await requirePublishedRecipient(application);
 
   // Get candidate email
   const candidate = await getCandidateProfile(user.id);
@@ -982,6 +953,7 @@ export async function advanceJobPipeline(): Promise<{ promotedCount: number; aut
     // If autoSend is enabled, automatically dispatch the follow-up!
     if (app.autoSend && app.appliedAt) {
       try {
+        await requirePublishedRecipient(app);
         const candidateName = app.user?.settings?.displayName || app.user?.name || "Software Engineer";
         const resume = await systemDb.userResume.findUnique({ where: { userId: app.userId } });
         const skills = (resume?.skillsJson as string[]) || [];

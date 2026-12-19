@@ -192,21 +192,27 @@ This document catalogs every module and feature in the application, details the 
   - Configurable sender email address added as `Reply-To` header on all dispatches, guaranteeing recruiter replies reach the candidate's personal inbox.
 * **7 Company Channels & ⚡ 2-Day Batch Refresh for ALL Channels:**
   - `STARTUP`, `BIG_MNC`, `BIG_SHARKS`, `ACTIVELY_HIRING`, `MID_MNC`, `SMALL_SCALE`, `FOREIGN`.
-  - 2-day batch refresh covers ALL 7 categories (not just startups), rotating at least 30-35+ verified openings into `TO_APPLY`.
+  - 2-day batch refresh covers ALL 7 categories (not just startups), queuing up to 30 eligible feed openings into `TO_APPLY`.
   - Engine uses a 10-second interactive Prisma transaction timeout with parallel processing to prevent database timeout errors (P2028).
-* **AI Email Drafter & Live Resend Delivery:**
+* **AI Email Drafter & SMTP Delivery:**
   - Generates distinct, non-repetitive email copy customized to candidate experience level across 4 stages:
     - **Day 0:** Initial application + resume attachment note.
     - **Day 4:** Follow-Up 1 (courteous check-in).
     - **Day 10:** Follow-Up 2 (value-add message with technical insights).
     - **Day 15:** Final Follow-Up (graceful closing check-in).
-  - Dispatches via Resend API (`RESEND_API_KEY`) with an automatic candidate BCC copy for personal record-keeping; falls back gracefully to deterministic MOCK mode when unconfigured.
+  - Manual and scheduled outreach require a current employer-published application email and SMTP acceptance.
 * **4-Stage Shifting State Machine with 4-Day & 10-Day Time Locks:**
   - `TO_APPLY` → `WAITING_FU1` (+4 days) → `FOLLOW_UP_1` → `WAITING_FU2` (+10 days) → `FOLLOW_UP_2` → `WAITING_FU3` (+15 days) → `FOLLOW_UP_3` → `CLOSED`.
   - **4-Day Time Lock in Follow-Up 1:** Application shows a `Locked (4d)` countdown badge with disabled dispatch buttons until 4 full days elapse.
   - **10-Day Time Lock in Follow-Up 2:** Application button remains disabled until Day 10.
   - Immediate short-circuit: Logging an HR response (`POST /api/jobs/applications/[id]/reply`) sets stage to `REPLIED` and nullifies `nextActionAt`, permanently halting further follow-ups.
   - Hourly Inngest scheduler `jobFollowUpScheduler` (`0 * * * *`) promotes buffer states and auto-dispatches follow-ups if `autoSend` is enabled.
+
+### December 19, 2026 job data audit
+
+A read-only check found 252 distinct saved job/contact combinations, 67 distinct nonblank recruiter addresses, and 251 distinct URLs. Seven URLs returned HTTP 404 or 410, 103 pages responded successfully, 97 redirected, one denied access, six were unreachable, and 37 fell outside the recognized employer and board domains used for the check. A reachable page alone does not establish that a specific opening accepts applications.
+
+The repository contained 106 distinct hard-coded addresses. Of the 55 originally configured employer boards, three returned readable feeds containing 37 postings. None mentioned a hard-coded address. The saved-record check found no positive address match on an exact posting through the reachable employer feeds. These results record source evidence only. No test mail or applications were sent.
 
 ### 8.2 End-to-End Testing Procedure
 1. **Candidate Profile & Resume Setup:**
@@ -216,11 +222,11 @@ This document catalogs every module and feature in the application, details the 
    - Click "Change Experience", toggle between "Fresher (0-1 Yrs)" and "Senior (5+ Yrs)". Verify job titles dynamically re-curate to match the selected experience tier.
 2. **Channel Filtering & 2-Day Refresh:**
    - Select multiple company channels (e.g. "Start-up Companies", "Big MNCs", "Foreign & Remote International").
-   - Click "⚡ 2-Day Batch Refresh". Verify openings populate across all selected categories in Tab `1. Apply`.
+   - Click "⚡ 2-Day Batch Refresh". Verify only matching openings appear. An empty queue is valid. Confirm a missing posting on a successfully checked employer board disappears, a failed source ages out after 24 hours, and historical applications remain accessible. Aggregator-only roles should offer the portal with no email pitch.
 3. **Application Dispatch & Candidate BCC (Day 0):**
    - Click "Apply Now" (or "Preview Draft") on an active job.
    - Review AI draft tailored to the candidate's experience tier.
-   - Note the Delivery Mode banner in the drawer (`LIVE RESEND DISPATCH` or `MOCK MODE`).
+   - With a disconnected sender or rejected SMTP recipient, confirm the application stage, send log and task progress stay unchanged.
    - Click "Dispatch Email". Verify the job moves out of `1. Apply`, `appliedAt` is stamped, and the job moves to `2. Follow-Up 1 (Day 4)`.
    - On live dispatch, verify candidate sender email receives a BCC copy of the outreach.
 4. **4-Day Time Lock Verification:**

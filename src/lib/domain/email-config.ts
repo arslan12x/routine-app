@@ -262,25 +262,11 @@ export function matchRecruiterReply(
     return false;
   }
 
-  // Check thread ID match
-  const appThreadId = cleanMessageId(application.emailThreadId);
-  if (appThreadId) {
-    if (incoming.inReplyTo && cleanMessageId(incoming.inReplyTo).includes(appThreadId)) {
-      return true;
-    }
+  if (/^(?:mailer-daemon|postmaster)(?:[+@])/i.test(senderEmail)) return false;
 
-    if (incoming.references) {
-      if (Array.isArray(incoming.references)) {
-        if (incoming.references.some((ref) => cleanMessageId(ref).includes(appThreadId))) {
-          return true;
-        }
-      } else if (typeof incoming.references === "string") {
-        if (cleanMessageId(incoming.references).includes(appThreadId)) {
-          return true;
-        }
-      }
-    }
-  }
+  const appThreadId = cleanMessageId(application.emailThreadId);
+  const references = [incoming.inReplyTo, ...[incoming.references].flat()].filter(Boolean).join(" ");
+  if (appThreadId && references.split(/\s+/).some(id => cleanMessageId(id) === appThreadId)) return true;
 
   // Check sender email match against application HR email
   const normalizedHrEmail = extractEmailAddress(application.hrEmail);
