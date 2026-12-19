@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Settings, Shield } from "lucide-react";
 import Link from "next/link";
 import Nav from "@/components/Nav";
@@ -5,13 +6,16 @@ import TimezoneSync from "@/components/TimezoneSync";
 import { pageUser } from "@/lib/auth/session";
 import { getEnabledModulesForUser } from "@/server/services/tasks";
 
+async function DashboardNav({ userId }: { userId: string }) {
+  return <Nav enabledModules={await getEnabledModulesForUser(userId)} />;
+}
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await pageUser();
-  const enabledModules = await getEnabledModulesForUser(user.id);
 
   return (
     <div className="min-h-dvh md:pl-56">
-      <Nav enabledModules={enabledModules} />
+      <Suspense fallback={<Nav />}><DashboardNav userId={user.id} /></Suspense>
       <TimezoneSync isSet={user.timezoneSet} />
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 sm:px-6 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <span className="display text-lg font-semibold md:invisible">Routine</span>

@@ -6,10 +6,10 @@ import type { TaskCreate, TaskPatch } from "@/lib/validation";
 import { addDays, hourIn, longDate, todayIn, weekStart } from "@/lib/domain/dates";
 import { shouldRejectStaleWrite } from "@/lib/domain/sync";
 import { isDone, logKey, progressOf, scheduledOn, versionOn, weekDays } from "@/lib/domain/schedule";
-import { computeStreaks } from "@/lib/domain/streaks";
+import { currentStreak } from "@/lib/domain/streaks";
 import type { Category, CompletionType, EnabledPersonalDevModules, PersonalDevType, Recurrence, StudySubject, TaskDef } from "@/lib/domain/types";
 import { computeEnabledModules, inferPersonalDevType } from "@/lib/domain/types";
-import { d2s, loadLogs, loadTasks, s2d } from "@/server/repositories/tasks";
+import { d2s, loadLogs, loadTaskData, loadTasks, s2d } from "@/server/repositories/tasks";
 
 export const BACKDATE_DAYS = 7;
 
@@ -65,7 +65,7 @@ function validateRules(m: { isMandatory: boolean; recurrence: Recurrence; weekda
 export async function dayView(user: AppUser, date: string): Promise<DayView> {
   const today = todayIn(user.timezone);
   if (date > today) throw new ApiError(400, "FUTURE_DATE", "Cannot view future dates");
-  const [tasks, logs] = await Promise.all([loadTasks(user.id), loadLogs(user.id)]);
+  const { tasks, logs } = await loadTaskData(user.id);
   const mandatory: DayItem[] = [], extra: DayItem[] = [];
   const ws = weekStart(date, user.weekStartsOn);
   for (const t of tasks) {
@@ -100,7 +100,7 @@ export async function dayView(user: AppUser, date: string): Promise<DayView> {
     greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening",
     longDate: longDate(date),
     hasTasks: tasks.length > 0,
-    streak: computeStreaks(tasks, logs, today).current,
+    streak: currentStreak(tasks, logs, today),
     progressPct, completed, total: daily.length, mandatory, extra, others,
   };
 }
@@ -276,7 +276,7 @@ export async function setProgress(user: AppUser, taskId: string, date: string, v
 
 export async function completeAiStudyTask(user: AppUser, taskId: string) {
   const today = todayIn(user.timezone);
-  const task = (await loadTasks(user.id)).find((item) => item.id === taskId);
+  const [task] = await loadTasks(user.id, taskId);
   if (!task?.isAiGated) throw new ApiError(404, "NOT_FOUND", "AI-guided task not found");
   const version = scheduledOn(task, today);
   if (!version) throw new ApiError(400, "NOT_SCHEDULED", "This task is not scheduled today");
@@ -324,23 +324,23 @@ async function writeProgress(user: AppUser, taskId: string, date: string, value:
   const today = todayIn(user.timezone);
   if (date > today) throw new ApiError(400, "FUTURE_DATE", "Cannot log future dates");
   if (date < addDays(today, -BACKDATE_DAYS)) throw new ApiError(400, "TOO_OLD", `You can only edit the last ${BACKDATE_DAYS} days`);
-  const tasks = (await loadTasks(user.id)).filter((t) => t.id === taskId);
-  if (!tasks.length) throw new ApiError(404, "NOT_FOUND", "Task not found");
-  if (tasks[0].isAiGated !== allowAiGated) {
-    throw new ApiError(403, "AI_GATE_REQUIRED", tasks[0].isAiGated
+  const [task] = await loadTasks(user.id, taskId);
+  if (!task) throw new ApiError(404, "NOT_FOUND", "Task not found");
+  if (task.isAiGated !== allowAiGated) {
+    throw new ApiError(403, "AI_GATE_REQUIRED", task.isAiGated
       ? "Complete this task through its AI study session"
       : "This task does not use AI study completion");
   }
-  if (tasks[0].personalDevType === "JOB_APPLY") {
+  if (task.personalDevType === "JOB_APPLY") {
     throw new ApiError(400, "GATED_PERSONAL_DEV_TASK", "Apply to 10 jobs today in /jobs to complete this task");
   }
-  if (tasks[0].personalDevType === "DUOLINGO") {
+  if (task.personalDevType === "DUOLINGO") {
     throw new ApiError(400, "GATED_PERSONAL_DEV_TASK", "Sync your Duolingo streak progress to complete this task");
   }
-  if (tasks[0].personalDevType === "NOVEL_READING") {
+  if (task.personalDevType === "NOVEL_READING") {
     throw new ApiError(400, "GATED_PERSONAL_DEV_TASK", "Pass today's 5-question novel quiz (3/5) in /novels to complete this task");
   }
-  const v = scheduledOn(tasks[0], date);
+  const v = scheduledOn(task, date);
   if (!v) throw new ApiError(400, "NOT_SCHEDULED", "This task is not scheduled on that date");
   const final = v.completionType === "BOOLEAN" ? (value > 0 ? 1 : 0) : value;
   const withDb = allowAiGated ? withAiStudyDb : withUserDb;

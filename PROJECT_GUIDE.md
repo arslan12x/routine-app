@@ -4,7 +4,7 @@ This document is the maintained, high-level reference for the app's purpose, use
 
 **Maintenance rule for future changes:** when changing user-visible behavior, business rules, API routes, data models, authentication, deployment, or scheduled jobs, update the relevant sections of this guide in the same change. Re-read the implementation and make the guide match the code; code is authoritative if this document ever disagrees. Update the “Guide checked” date below. Do not copy secrets, real account credentials, or `.env` values into this file.
 
-**Guide checked:** 2026-11-20
+**Guide checked:** 2026-12-19
 
 ## Start here (including for IDE coding assistants)
 
@@ -295,6 +295,9 @@ These are important invariants. Update both this section and `src/lib/domain/` t
 Calculation implementation: `src/lib/domain/dates.ts`, `schedule.ts`, `streaks.ts`, `analytics.ts`, and `ranking.ts`.
 
 ## Cross-device synchronization and responsiveness
+
+- After authentication, dashboard content can stream while the sidebar resolves optional modules. The Tasks day view reads tasks and logs in one user-scoped transaction and computes the current streak backwards through the latest failure. Historical stats still calculate the full summary.
+- Saving progress reads the selected task and its versions by ID. An empty offline replay queue skips its follow-up day refresh. Leaving an input retries a refresh deferred during editing. Realtime subscription, reconnect, and post-write reconciliation still refresh server state.
 
 - Task progress is written to PostgreSQL by `PUT /api/tasks/[id]/progress`.
 - `/tasks` subscribes to owner-filtered Supabase Postgres Changes for `INSERT` and `UPDATE` on `TaskLog` and `Task`. Events trigger a debounced `GET /api/today`; the server remains the source of truth for the refreshed view.

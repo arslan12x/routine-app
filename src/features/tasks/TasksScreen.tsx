@@ -65,6 +65,7 @@ export default function TasksScreen({
   const [dialog, setDialog] = useState<{ task: TaskView | null } | null>(null);
   const [studyTask, setStudyTask] = useState<DayItem | null>(null);
   const refreshInFlight = useRef(false);
+  const refreshAfterEditing = useRef(false);
   const writesInFlight = useRef(0);
   const localChanges = useRef(0);
   const taskWriteVersions = useRef(new Map<string, number>());
@@ -119,7 +120,11 @@ export default function TasksScreen({
   const refetch = useCallback(async () => {
     if (refreshInFlight.current || writesInFlight.current > 0) return;
     const active = document.activeElement;
-    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+      refreshAfterEditing.current = true;
+      return;
+    }
+    refreshAfterEditing.current = false;
     refreshInFlight.current = true;
     const version = localChanges.current;
     try {
@@ -253,11 +258,15 @@ export default function TasksScreen({
       });
     };
 
+    const onFocusOut = () => {
+      if (refreshAfterEditing.current) scheduleRefresh();
+    };
+
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") refreshWhenActive();
     };
     window.addEventListener("online", refreshWhenActive);
-    document.addEventListener("focusout", refreshWhenActive);
+    document.addEventListener("focusout", onFocusOut);
     document.addEventListener("visibilitychange", onVisibilityChange);
     void connect().catch((e: unknown) => {
       if (active) setError(e instanceof Error ? `Live sync could not start: ${e.message}` : "Live sync could not start.");
@@ -269,7 +278,7 @@ export default function TasksScreen({
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
       stopFallbackRefresh();
       window.removeEventListener("online", refreshWhenActive);
-      document.removeEventListener("focusout", refreshWhenActive);
+      document.removeEventListener("focusout", onFocusOut);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       if (channel) void getSupabaseClient().removeChannel(channel);
     };
@@ -280,8 +289,8 @@ export default function TasksScreen({
     const sync = async () => {
       if (!navigator.onLine) return;
       try {
-        await syncOfflineProgress(userId);
-        if (active) void refetch();
+        const processed = await syncOfflineProgress(userId);
+        if (active && processed) void refetch();
       } catch (error) {
         console.error("[Offline] Could not sync queued task progress", error);
         if (active) toast.error("Some offline progress could not sync. It will be retried.");

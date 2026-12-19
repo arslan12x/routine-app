@@ -17,6 +17,20 @@ export interface StreakSummary {
   completionRate: number | null; // success / (success + failed)
 }
 
+/** The daily screen only needs the active run, which ends at the most recent failure. */
+export function currentStreak(tasks: TaskDef[], logs: LogMap, today: DateStr): number {
+  const mandatory = tasks.filter(task => task.versions.some(version => version.isMandatory && version.recurrence !== "WEEKLY_TOTAL"));
+  const start = earliestStart(mandatory);
+  if (!start) return 0;
+  let run = 0;
+  for (let date = today; date >= start; date = addDays(date, -1)) {
+    const { status } = dayInfo(mandatory, logs, date, today);
+    if (status === "FAILED") break;
+    if (status === "SUCCESS") run++;
+  }
+  return run;
+}
+
 export function computeStreaks(tasks: TaskDef[], logs: LogMap, today: DateStr): StreakSummary {
   const start = earliestStart(tasks);
   const empty = { current: 0, longest: 0, successDays: 0, failedDays: 0, completionRate: null };

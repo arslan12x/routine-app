@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { addDays, todayIn } from "../src/lib/domain/dates.ts";
 import { dayInfo, logKey } from "../src/lib/domain/schedule.ts";
-import { computeStreaks, recentConsistency } from "../src/lib/domain/streaks.ts";
+import { computeStreaks, currentStreak, recentConsistency } from "../src/lib/domain/streaks.ts";
 import { computeInsights } from "../src/lib/domain/analytics.ts";
 import { rankRows } from "../src/lib/domain/ranking.ts";
 import { shouldRejectStaleWrite } from "../src/lib/domain/sync.ts";
@@ -104,6 +104,22 @@ describe("task reminders", () => {
 });
 
 describe("streaks", () => {
+  it("matches the full history across schedule changes, neutral days and archival", () => {
+    const changing = task("w", {
+      archivedOn: "2026-11-10",
+      versions: [
+        ver({ recurrence: "WEEKDAYS", weekdays: [1, 3, 5] }),
+        ver({ effectiveFrom: "2026-11-06", isMandatory: false }),
+        ver({ effectiveFrom: "2026-11-09" }),
+      ],
+    });
+    const tasks = [changing, task("extra", {}, { isMandatory: false })];
+    const history = done("w", "2026-11-02", "2026-11-09");
+    for (let day = 1; day <= 12; day++) {
+      const today = `2026-11-${String(day).padStart(2, "0")}`;
+      expect(currentStreak(tasks, history, today)).toBe(computeStreaks(tasks, history, today).current);
+    }
+  });
   it("counts consecutive completed days", () => {
     const s = computeStreaks([task("a")], done("a", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"), "2026-11-05");
     expect(s.current).toBe(5);

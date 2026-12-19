@@ -23,6 +23,13 @@
 | **Inngest Crons** | — | `api/inngest` | `inngest/client.ts`<br>`inngest/functions.ts` | Crons: `hourlyTaskReminderWorker`, `weeklyCoachReviewScheduler`, `jobFollowUpScheduler`, `jobBatchRotationScheduler`, `liveJobSyncWorker` |
 | **Prisma & DB** | — | — | `lib/db.ts` (`withUserDb`, `systemDb`, `adminDb`) | `prisma/schema.prisma`<br>`prisma/migrations/*` |
 
+## Dashboard performance
+- Entry and assets: `app/page.tsx` redirects to Tasks, `proxy.ts` handles early sign-in redirects, and `app/layout.tsx` mounts `components/Providers.tsx`, which registers `public/sw.js` in production.
+- `tests/domain.test.ts` checks daily streak parity with the full history across schedule changes and archival.
+- `app/(dashboard)/layout.tsx` streams optional navigation independently of page content. `app/(dashboard)/loading.tsx` provides the route loading state.
+- `features/tasks/TasksScreen.tsx` retries deferred refreshes after editing. `lib/offline-store.ts` exports `syncOfflineProgress`, which reports whether queued writes were processed.
+- `server/repositories/tasks.ts` provides `loadTaskData` for the day view and `loadTasks(userId, taskId?)` for scoped task reads.
+
 ## 3. Key Exports Index
 - **`server/services/tasks.ts`**: `createTask`, `updateTask`, `deleteTask`, `listTasks`, `dayView`, `setProgress`, `completeAiStudyTask`, `aiStudyTaskContext`, `syncFeatureTaskCompletion`, `getEnabledModulesForUser`
 - **`server/services/jobs.ts`**: `saveUserResume`, `getUserResume`, `saveCandidateProfile`, `getCandidateProfile`, `saveCandidateEmail`, `syncLiveJobsForCandidate`, `recalculateUserAtsScores`, `refreshAndRotateHiringBatch`, `listUserApplications`, `getJobEmailDraftForApp`, `applyToJob`, `sendJobFollowUp`, `logHrReply`, `toggleAutoSend`, `advanceJobPipeline`
@@ -48,7 +55,7 @@
 - **`lib/domain/live-jobs.ts`**: `isEngineeringRole`, `classifyJobLocation`, `scoreLiveJobPriority`, `compareLiveJobsPriority`, `formatRelativeJobTime`
 - **`lib/domain/email-config.ts`**: `getEmailProviderPreset`, `matchRecruiterReply`, `extractEmailAddress`, `isValidEmailAddress`, `sanitizeEmailContent`, `EMAIL_PRESETS`
 - **`lib/domain/schedule.ts`**: `logKey`, `scheduledOn`, `isDone`, `progressOf`, `dayInfo`, `weekDays`
-- **`lib/domain/streaks.ts`**: `computeStreaks`, `recentConsistency`
+- **`lib/domain/streaks.ts`**: `currentStreak`, `computeStreaks`, `recentConsistency`
 - **`lib/domain/types.ts`**: `inferPersonalDevType`, `computeEnabledModules`
 - **`lib/domain/novels.ts`**: `isValidNovelRedirectUrl`, `canOpenNovel`, `resolveCanonicalActiveReadingSession`, `ALLOWED_NOVEL_HOSTS`
 - **`lib/domain/ranking.ts`**: `rankRows`

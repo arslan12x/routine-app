@@ -32,9 +32,9 @@ function mapTaskRows(rows: Awaited<ReturnType<typeof queryTasks>>): TaskDef[] {
   }));
 }
 
-function queryTasks(tx: Prisma.TransactionClient, userId: string) {
+function queryTasks(tx: Prisma.TransactionClient, userId: string, taskId?: string) {
   return tx.task.findMany({
-    where: { userId },
+    where: { userId, id: taskId },
     select: {
       id: true,
       title: true,
@@ -70,8 +70,8 @@ function mapLogRows(rows: { taskId: string; localDate: Date; value: number }[]):
 }
 
 // Every query here is scoped by userId. That is the IDOR defence: there is no way to load another user's rows.
-export async function loadTasks(userId: string): Promise<TaskDef[]> {
-  const rows = await withUserDb(userId, (tx) => queryTasks(tx, userId));
+export async function loadTasks(userId: string, taskId?: string): Promise<TaskDef[]> {
+  const rows = await withUserDb(userId, (tx) => queryTasks(tx, userId, taskId));
   return mapTaskRows(rows);
 }
 

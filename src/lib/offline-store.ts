@@ -13,7 +13,7 @@ export interface QueuedProgress {
 const todayCacheKey = (userId: string) => `routine:today:${userId}`;
 const progressQueueKey = (userId: string) => `routine:offline-progress:${userId}`;
 const queueLocks = new Map<string, Promise<void>>();
-const queueSyncs = new Map<string, Promise<void>>();
+const queueSyncs = new Map<string, Promise<boolean>>();
 
 export async function cacheToday(userId: string, data: DayView): Promise<void> {
   await set(todayCacheKey(userId), data);
@@ -51,15 +51,17 @@ export async function enqueueProgress(
   ]);
 }
 
-export async function syncOfflineProgress(userId: string): Promise<void> {
+export async function syncOfflineProgress(userId: string): Promise<boolean> {
   const existingSync = queueSyncs.get(userId);
   if (existingSync) return existingSync;
 
   const sync = (async () => {
+    let processed = false;
     while (navigator.onLine) {
       const queue = (await get<QueuedProgress[]>(progressQueueKey(userId))) ?? [];
       const next = queue[0];
-      if (!next) return;
+      if (!next) break;
+      processed = true;
 
       try {
         await api(`/api/tasks/${next.taskId}/progress`, {
@@ -81,10 +83,11 @@ export async function syncOfflineProgress(userId: string): Promise<void> {
       }
       await updateQueue(userId, (current) => current.filter(({ id }) => id !== next.id));
     }
+    return processed;
   })();
   queueSyncs.set(userId, sync);
   try {
-    await sync;
+    return await sync;
   } finally {
     if (queueSyncs.get(userId) === sync) queueSyncs.delete(userId);
   }
